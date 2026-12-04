@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { BookOpen, Loader2 } from "lucide-react";
 import type { AlleyData, BoxIdx, Selection, ValidationRow } from "../lib/types";
 import type { FieldSigResult } from "../lib/stats";
 import type { EastWestRow, SeasonRow, SeriesStats } from "../state/analysis";
 import { NX, NY, boxShort, rangeLabel, seasonLabel } from "../lib/data";
 import { SERIES } from "../lib/colors";
-import { PAPER_CREDIT } from "../config";
-import { Panel, Stat, Swatch, fmt, fmtCI, signed } from "./primitives";
+import { CHECK_NOTES, CREDITS, PAPER_CREDIT, REFERENCES } from "../config";
+import { Panel, Swatch, fmt, fmtCI, signed } from "./primitives";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,8 +50,12 @@ export function Verdict({
   );
 }
 
-// ───────────────────────────────────────────────────── A vs B stats
+// ───────────────────────────────────────────────────── A vs B, as a sentence
 
+/**
+ * "6.1 a year in 1954–1983 → 12.9 in 1984–2013 · up 6.8, significant".
+ * One readable line instead of three number tiles.
+ */
 export function PeriodStats({
   s,
   sel,
@@ -62,111 +67,241 @@ export function PeriodStats({
 }) {
   const col = dark ? SERIES.dark : SERIES.light;
   const sig = s.diff.ci95[0] > 0 || s.diff.ci95[1] < 0;
+  const up = s.diff.diff >= 0;
   return (
-    <div className="grid grid-cols-3 gap-3">
-      <Stat
-        label={
-          <span className="inline-flex items-center gap-1.5">
-            <Swatch color={col.a} />
-            {rangeLabel(sel.a, sel.exclude2024)}
-          </span>
-        }
-        value={fmt(s.a.mean, 1)}
-        sub="per year"
-      />
-      <Stat
-        label={
-          <span className="inline-flex items-center gap-1.5">
-            <Swatch color={col.b} />
-            {rangeLabel(sel.b, sel.exclude2024)}
-          </span>
-        }
-        value={fmt(s.b.mean, 1)}
-        sub="per year"
-      />
-      <Stat
-        label="Change"
-        value={signed(s.diff.diff, 1)}
-        sub={sig ? "significant (95%)" : "not significant"}
-      />
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-[var(--color-foreground)]">
+      <span className="inline-flex items-baseline gap-1.5">
+        <Swatch color={col.a} className="self-center" />
+        <Num>{fmt(s.a.mean, 1)}</Num>
+        <span className="text-[var(--color-muted-foreground)]">
+          a year in {rangeLabel(sel.a, sel.exclude2024)}
+        </span>
+      </span>
+      <span aria-hidden className="text-[var(--color-muted-foreground)]">
+        →
+      </span>
+      <span className="inline-flex items-baseline gap-1.5">
+        <Swatch color={col.b} className="self-center" />
+        <Num>{fmt(s.b.mean, 1)}</Num>
+        <span className="text-[var(--color-muted-foreground)]">
+          in {rangeLabel(sel.b, sel.exclude2024)}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "rounded px-1.5 py-0.5 text-xs font-medium",
+          sig
+            ? "bg-[var(--color-ok)]/12 text-[var(--color-ok)]"
+            : "bg-[var(--color-surface-2)] text-[var(--color-muted-foreground)]",
+        )}
+      >
+        {up ? "up" : "down"} {fmt(Math.abs(s.diff.diff), 1)} ·{" "}
+        {sig ? "significant" : "could be chance"}
+      </span>
     </div>
+  );
+}
+
+function Num({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="font-mono text-base font-semibold tabular-nums">
+      {children}
+    </span>
+  );
+}
+
+// ───────────────────────────────────────────────────── key findings
+
+/** The three take-aways, one headline number each, above everything else. */
+export function KeyFindings({ data }: { data: AlleyData }) {
+  const ew = data.extension.thru2024.east_west;
+  const rows = data.validation.filter((r) => r.diff_pct !== null);
+  const close = rows.filter((r) => Math.abs(r.diff_pct!) <= 10).length;
+  const card =
+    "flex flex-col gap-2 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4";
+  const line = (place: string, a: number, b: number) => (
+    <div className="flex items-baseline justify-between gap-2 text-sm">
+      <span className="text-[var(--color-muted-foreground)]">{place}</span>
+      <span className="font-mono tabular-nums">
+        {fmt(a, 1)}{" "}
+        <span className="text-[var(--color-muted-foreground)]">→</span>{" "}
+        <strong className="font-semibold">{fmt(b, 1)}</strong>
+      </span>
+    </div>
+  );
+  return (
+    <section aria-label="Key findings" className="grid gap-3 md:grid-cols-3">
+      <div className={card}>
+        <h2 className="font-semibold text-[var(--color-foreground)]">
+          1 · Tornado Alley moved east
+        </h2>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          (E)F1+ tornadoes a year, 1954–83 → 1984–2013
+        </p>
+        {line("Central Tennessee", ew.I.east, ew.II.east)}
+        {line("Southern Oklahoma", ew.I.west, ew.II.west)}
+      </div>
+      <div className={card}>
+        <h2 className="font-semibold text-[var(--color-foreground)]">
+          2 · Our numbers match the paper
+        </h2>
+        <p className="font-mono text-3xl font-semibold text-[var(--color-foreground)] tabular-nums">
+          {close}
+          <span className="text-lg text-[var(--color-muted-foreground)]">
+            {" "}
+            of {rows.length}
+          </span>
+        </p>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          published numbers reproduced within 10%
+        </p>
+      </div>
+      <div className={card}>
+        <h2 className="font-semibold text-[var(--color-foreground)]">
+          3 · Still true after 2013
+        </h2>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          (E)F1+ tornadoes a year, 2014–2024
+        </p>
+        {line("Central Tennessee", ew.II.east, ew.III.east)}
+        {line("Southern Oklahoma", ew.II.west, ew.III.west)}
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          First number: 1984–2013. The gap has held, not grown.
+        </p>
+      </div>
+    </section>
   );
 }
 
 // ───────────────────────────────────────────────────── check against the paper
 
-function mark(r: ValidationRow) {
-  if (r.diff_pct === null) return "·";
+function Match({ r }: { r: ValidationRow }) {
+  if (r.diff_pct === null) return null;
   const d = Math.abs(r.diff_pct);
-  return d <= 10 ? "✓" : d <= 25 ? "≈" : "✗";
+  const [label, cls] =
+    d <= 10
+      ? ["✓", "text-[var(--color-ok)]"]
+      : d <= 25
+        ? ["≈", "text-[var(--color-warn)]"]
+        : ["✗", "text-[var(--color-danger,#c2410c)]"];
+  return (
+    <span className={cn("font-semibold", cls)} title={`${r.diff_pct}%`}>
+      {label}
+    </span>
+  );
+}
+
+/** "F2+ tornado days" -> "(E)F2+ tornado days"; "MAM F1+ tornadoes" -> "Spring, (E)F1+ tornadoes". */
+function groupLabel(g: string) {
+  const season: Record<string, string> = {
+    DJF: "Winter",
+    MAM: "Spring",
+    JJA: "Summer",
+    SON: "Autumn",
+  };
+  const m = g.match(/^(DJF|MAM|JJA|SON) (.*)$/);
+  const core = (m ? m[2]! : g).replace(/\bF(\d)\+/, "(E)F$1+");
+  return m ? `${season[m[1]!]}, ${core}` : core;
 }
 
 export function ValidationPanel({ data }: { data: AlleyData }) {
   const [all, setAll] = useState(false);
-  const rows = data.validation;
-  const comparable = rows.filter((r) => r.diff_pct !== null);
-  const close = comparable.filter((r) => Math.abs(r.diff_pct!) <= 10).length;
+  const rows = data.validation.filter((r) => r.diff_pct !== null);
+  const close = rows.filter((r) => Math.abs(r.diff_pct!) <= 10).length;
+  // The paper's headline numbers (Sec. 2a and 4), plus the two we could not reproduce.
   const key = rows.filter(
     (r) =>
-      /Busiest box|Largest decrease \(II|share of boxes/.test(r.what) &&
-      !/MAM|JJA|SON/.test(r.group),
+      /^(F1\+|F2\+) tornado(es| days)$/.test(r.group) &&
+      /SE Oklahoma|Northern Alabama, Period II|Eastern Oklahoma, Period I$|Busiest box|Central Tennessee change/.test(
+        r.what,
+      ),
   );
   const shown = all ? rows : key;
+  const fs = data.fieldSig;
+  const dc = data.paperCheck.dataCheck;
   return (
-    <Panel title="Step 2 · Check against the paper (1954–2013)">
+    <Panel title="Step 2 · Check against the paper, 1954–2013">
       <p className="mb-3 text-sm text-[var(--color-foreground)]">
         <strong className="font-semibold">
-          {close} of {comparable.length}
+          {close} of {rows.length}
         </strong>{" "}
-        numbers published by {PAPER_CREDIT.short} are matched within 10%, and
-        the field-significance test gives the same verdict.
+        numbers published by {PAPER_CREDIT.short} come out within 10% of ours.
+        Like the paper, we find the change across the map is real.
       </p>
-      <table className="w-full text-xs">
-        <thead className="text-left text-[var(--color-muted-foreground)]">
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs text-[var(--color-muted-foreground)]">
           <tr className="border-b border-[var(--color-border)]">
-            <th className="py-1.5 pr-2 font-medium">Published number</th>
-            <th className="pr-2 text-right font-medium">Paper</th>
-            <th className="pr-2 text-right font-medium">Ours</th>
-            <th className="w-6 font-medium" />
+            <th className="py-1.5 pr-2 font-medium">Number</th>
+            <th className="pr-3 text-right font-medium">Paper</th>
+            <th className="pr-3 text-right font-medium">Ours</th>
+            <th className="w-8 text-center font-medium">Match</th>
           </tr>
         </thead>
         <tbody>
-          {shown.map((r) => (
-            <tr
-              key={r.group + r.what}
-              className="border-b border-[var(--color-border)]/60 last:border-0"
-              title={`${r.box} · ${r.place}`}
-            >
-              <td className="py-1.5 pr-2">
-                <span className="text-[var(--color-muted-foreground)]">
-                  {r.group} ·{" "}
-                </span>
-                {r.what}
-              </td>
-              <td className="pr-2 text-right font-mono tabular-nums">
-                {r.paper}
-              </td>
-              <td className="pr-2 text-right font-mono tabular-nums">
-                {r.ours}
-              </td>
-              <td className="text-center">{mark(r)}</td>
-            </tr>
-          ))}
+          {shown.map((r, i) => {
+            const head = i === 0 || shown[i - 1]!.group !== r.group;
+            return (
+              <Fragment key={r.group + r.what}>
+                {head && (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="pt-3 pb-1 text-xs font-medium text-[var(--color-muted-foreground)]"
+                    >
+                      {groupLabel(r.group)}
+                    </td>
+                  </tr>
+                )}
+                <tr
+                  className="border-b border-[var(--color-border)]/50 last:border-0"
+                  title={`${r.box}${r.place ? ` · ${r.place}` : ""}`}
+                >
+                  <td className="py-1.5 pr-2">
+                    {r.what.replace(" (from stated %)", " *")}
+                  </td>
+                  <td className="pr-3 text-right font-mono text-[var(--color-muted-foreground)] tabular-nums">
+                    {r.paper}
+                  </td>
+                  <td className="pr-3 text-right font-mono tabular-nums">
+                    {r.ours}
+                  </td>
+                  <td className="text-center">
+                    <Match r={r} />
+                  </td>
+                </tr>
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
-      <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-[var(--color-muted-foreground)]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted-foreground)]">
         <span>
-          ✓ within 10% · ≈ within 25% · ✗ larger gap (database revised since
-          2016)
+          ✓ within 10% · ≈ within 25% · ✗ further
+          {all && " · * worked out from a percentage in the paper"}
         </span>
         <button
           type="button"
           onClick={() => setAll((a) => !a)}
-          className="shrink-0 font-medium text-[var(--color-primary)] hover:underline"
+          className="font-medium text-[var(--color-primary)] hover:underline"
         >
-          {all ? "Show key rows" : `Show all ${rows.length}`}
+          {all ? "Show fewer" : `Show all ${rows.length}`}
         </button>
       </div>
+      <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
+        Share of boxes that changed significantly: (E)F1+{" "}
+        {fmt(fs.f1_II_vs_I.N_pct, 1)}% (paper 27.5%), (E)F2+{" "}
+        {fmt(fs.f2_II_vs_I.N_pct, 1)}% (paper 37.5%).
+      </p>
+      <details className="mt-3 rounded-lg bg-[var(--color-surface-2)] px-3 py-2 text-xs leading-relaxed">
+        <summary className="cursor-pointer font-medium text-[var(--color-foreground)]">
+          Why some numbers differ
+        </summary>
+        <ul className="mt-2 space-y-2 text-[var(--color-muted-foreground)]">
+          <li>{CHECK_NOTES.counting}</li>
+          {dc && dc.max_row_diff === 0 && <li>{CHECK_NOTES.data}</li>}
+          <li>{CHECK_NOTES.unreproduced}</li>
+        </ul>
+      </details>
     </Panel>
   );
 }
@@ -176,76 +311,139 @@ export function ValidationPanel({ data }: { data: AlleyData }) {
 export function AfterPanel({ data }: { data: AlleyData }) {
   const a = data.extension.thru2024,
     b = data.extension.thru2023;
-  const row = (label: string, x: React.ReactNode, y: React.ReactNode) => (
-    <tr className="border-b border-[var(--color-border)]/60 last:border-0">
-      <td className="py-1.5 pr-2">{label}</td>
-      <td className="pr-2 text-right font-mono tabular-nums">{x}</td>
-      <td className="text-right font-mono tabular-nums">{y}</td>
-    </tr>
-  );
-  const ahead = (r: { ci99: number[] }) =>
-    r.ci99[0]! > 0 ? "yes" : "not quite";
+  const ew = a.east_west;
+  const cell = "pr-3 text-right font-mono tabular-nums";
+  const holds = a.east_west.III.ci99[0]! > 0;
   return (
     <Panel title="Step 3 · Same method, after 2013">
       <p className="mb-3 text-sm text-[var(--color-foreground)]">
         The eastward shift is{" "}
         <strong className="font-semibold">
           still there in 2014–2024, but it has not grown.
-        </strong>{" "}
-        2024 was a record year, so it is shown both ways.
+        </strong>
       </p>
-      <table className="w-full text-xs">
-        <thead className="text-left text-[var(--color-muted-foreground)]">
+      <table className="w-full text-sm">
+        <thead className="text-xs text-[var(--color-muted-foreground)]">
           <tr className="border-b border-[var(--color-border)]">
-            <th className="py-1.5 pr-2 font-medium">
-              (E)F1+ tornadoes per year
+            <th className="py-1.5 pr-2 text-left font-medium">
+              Tornadoes a year
             </th>
-            <th className="pr-2 text-right font-medium">to 2024</th>
-            <th className="text-right font-medium">to 2023</th>
+            <th className="pr-3 text-right font-medium">1954–83</th>
+            <th className="pr-3 text-right font-medium">1984–2013</th>
+            <th className="pr-3 text-right font-medium">2014–24</th>
           </tr>
         </thead>
         <tbody>
-          {row(
-            "East box: 1954–83 → 1984–2013",
-            `${fmt(a.east_west.I.east, 1)} → ${fmt(a.east_west.II.east, 1)}`,
-            "same",
-          )}
-          {row(
-            "East box: 2014 onward",
-            fmt(a.east_west.III.east, 1),
-            fmt(b.east_west.III.east, 1),
-          )}
-          {row(
-            "West box: 1954–83 → 1984–2013",
-            `${fmt(a.east_west.I.west, 1)} → ${fmt(a.east_west.II.west, 1)}`,
-            "same",
-          )}
-          {row(
-            "West box: 2014 onward",
-            fmt(a.east_west.III.west, 1),
-            fmt(b.east_west.III.west, 1),
-          )}
-          {row(
-            "East still ahead? (99% confidence)",
-            ahead(a.east_west.III),
-            ahead(b.east_west.III),
-          )}
-          {row(
-            "Map still differs from 1954–83?",
-            a.field_sig_III_vs_I.f1.field_significant ? "yes" : "no",
-            b.field_sig_III_vs_I.f1.field_significant ? "yes" : "no",
-          )}
+          <tr className="border-b border-[var(--color-border)]/50">
+            <td className="py-2 pr-2">Central Tennessee</td>
+            <td className={cell}>{fmt(ew.I.east, 1)}</td>
+            <td className={cell}>{fmt(ew.II.east, 1)}</td>
+            <td className={cn(cell, "font-semibold")}>{fmt(ew.III.east, 1)}</td>
+          </tr>
+          <tr>
+            <td className="py-2 pr-2">Southern Oklahoma</td>
+            <td className={cell}>{fmt(ew.I.west, 1)}</td>
+            <td className={cell}>{fmt(ew.II.west, 1)}</td>
+            <td className={cn(cell, "font-semibold")}>{fmt(ew.III.west, 1)}</td>
+          </tr>
         </tbody>
       </table>
-      <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
-        East box {boxShort(data, data.meta.GE)} (central Tennessee) · west box{" "}
-        {boxShort(data, data.meta.GW)} (southern Oklahoma) · only {a.n_years}{" "}
-        years so far.
-      </p>
+      <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-[var(--color-muted-foreground)]">
+        <li>
+          {holds
+            ? "Central Tennessee is still ahead, at 99% confidence."
+            : "Central Tennessee is still ahead, but not quite at 99% confidence."}
+        </li>
+        <li>
+          2024 was a record year. Without it: {fmt(b.east_west.III.east, 1)} and{" "}
+          {fmt(b.east_west.III.west, 1)} a year.
+        </li>
+        <li>
+          Only {a.n_years} years so far, so treat this as a first look. Boxes:{" "}
+          {boxShort(data, data.meta.GE)} and {boxShort(data, data.meta.GW)}.
+        </li>
+      </ul>
     </Panel>
   );
 }
 
+// ───────────────────────────────────────────────────── method + credits
+
+export function MethodPanel({
+  data,
+  onMethodReport,
+  busy,
+}: {
+  data: AlleyData;
+  onMethodReport: () => void;
+  busy: boolean;
+}) {
+  return (
+    <Panel title="How it works">
+      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-[var(--color-foreground)]">
+          <li>
+            Take every (E)F1+ tornado NOAA recorded from 1954 to 2024 (
+            {data.meta.tornadoesUsed.f1.toLocaleString()} tornadoes).
+          </li>
+          <li>
+            Cut the map into 2.5° boxes and count a tornado in every box its
+            path touches, the way the paper does.
+          </li>
+          <li>
+            Compare yearly averages between two periods, and test whether the
+            change is bigger than chance would give.
+          </li>
+          <li>
+            Check the results against the paper, then repeat for 2014–2024.
+          </li>
+        </ol>
+        <div className="flex flex-col gap-2 text-sm">
+          <p className="text-[var(--color-muted-foreground)]">
+            The method report gives every step in full: data, counting rule,
+            statistics, where we differ from the paper, and how to reproduce it.
+          </p>
+          <button
+            type="button"
+            onClick={onMethodReport}
+            disabled={busy}
+            className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50"
+          >
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <BookOpen className="size-4" />
+            )}
+            Method report (PDF)
+          </button>
+        </div>
+      </div>
+
+      <details className="mt-4 border-t border-[var(--color-border)] pt-3">
+        <summary className="cursor-pointer text-sm font-medium text-[var(--color-foreground)]">
+          Credits, licences and references
+        </summary>
+        <dl className="mt-3 space-y-2 text-xs">
+          {CREDITS.map((c) => (
+            <div key={c.what}>
+              <dt className="font-medium text-[var(--color-foreground)]">
+                {c.what}
+              </dt>
+              <dd className="text-[var(--color-muted-foreground)]">
+                {c.terms}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <ol className="mt-4 list-decimal space-y-1 pl-5 text-xs text-[var(--color-muted-foreground)]">
+          {REFERENCES.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ol>
+      </details>
+    </Panel>
+  );
+}
 // ───────────────────────────────────────────────────── east vs west (details)
 
 export function EastWestPanel({

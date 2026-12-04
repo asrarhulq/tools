@@ -145,7 +145,7 @@ const BarcaJerseyTool = dynamic(
   { loading: () => loadingSkeleton },
 );
 
-// Alley Tracker (EAPS 225 final project): its dataset JSON, stats worker and
+// Tornado Activity Shift Analysis (EAPS 225 final project): its dataset JSON, stats worker and
 // jsPDF all load lazily from inside the feature, never on any other route.
 const AlleyTrackerTool = dynamic(
   () =>

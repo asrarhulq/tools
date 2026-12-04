@@ -4,8 +4,8 @@ tornado_core.py -- independent implementation of the Agee et al. (2016) method.
 Written from the paper's text (Sec. 2-3), not from the handoff scripts, so the
 replication is an independent check:
 
-  data    SPC "actual tornadoes" file (whole tracks), 1954 onward, (E)F1+ only
-          (EF-U, coded -9, dropped).
+  data    SPC "all tornadoes" file, 1954 onward, (E)F1+ only (EF-U, coded -9,
+          dropped).  Whole tracks plus state segments, see load().
   grid    30-50N, 105-80W, 2.5 deg boxes (8 x 10), as in the paper.
   count   a tornado counts once in every box its straight-line path (start to
           end) starts in, ends in, or crosses.  Crossing is computed EXACTLY:
@@ -27,10 +27,25 @@ SEASON_OF = {12: 'DJF', 1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM',
 SEASONS = ['DJF', 'MAM', 'JJA', 'SON']
 
 
-def load(csv, first=1954, last=2024):
+OLD_COLS = ("om yr mo dy date time tz st stf stn mag inj fat loss closs slat slon "
+            "elat elon len wid ns sn sg f1 f2 f3 f4").split()   # headerless SPC files (<= 2015)
+
+
+def load(csv, first=1954, last=2024, rows='paper'):
+    """rows='paper'  : every whole-track row (sg=1) AND every state-segment row (sg=2),
+                       so a tornado that crosses a state line is counted once for its
+                       full track and once per state piece.  This is what reading every
+                       row of the SPC file gives, and it is the rule that reproduces
+                       Agee et al. (2016): N Alabama 476 vs 477, F2+ 182 vs 185, central
+                       TN 84/163 vs 84/166 (whole tracks alone: 448, 162, 81/156).
+       rows='tracks' : whole tracks only (one row per tornado) -- for per-tornado
+                       quantities such as state totals and distances.
+       sg=-9 rows (segments with incomplete information) are dropped in both."""
     df = pd.read_csv(csv)
+    if not str(df.columns[0]).isalpha():             # old headerless format
+        df = pd.read_csv(csv, header=None, names=OLD_COLS)
     if 'sg' in df.columns:
-        df = df[df.sg != 2]                      # keep whole tracks only
+        df = df[df.sg.isin([1, 2] if rows == 'paper' else [1])]
     df['mag'] = pd.to_numeric(df['mag'], errors='coerce')
     df = df[(df.yr >= first) & (df.yr <= last) & (df.mag >= 1)].copy()
     df['season'] = df.mo.map(SEASON_OF)

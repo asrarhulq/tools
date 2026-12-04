@@ -8,7 +8,8 @@ boxes   annual per-box values, Agee et al. (2016) grid (30-50N, 105-80W, 2.5 deg
         for {F1+, F2+} x {tornado counts, tornado days} x {DJF, MAM, JJA, SON}.
         Every series is year-major, row-major: value[(yearIndex * 8 + iy) * 10 + ix].
         Season totals add up to the annual total (a calendar date is in exactly one season),
-        so "all seasons" = sum of the four.  Counting rule identical to analyze2.py.
+        so "all seasons" = sum of the four.  Counting rule identical to replicate.py
+        (whole tracks + state segments, as in the paper).
 ring    distance from West Lafayette (40.43N, 86.91W): for every tornado the closest point
         of its straight-line path (100 samples, haversine); for every tornado day the
         closest tornado of that day.  Histogrammed in 25-km bins out to 500 km per year,
@@ -37,7 +38,10 @@ MON2SEA = {12: 0, 1: 0, 2: 0, 3: 1, 4: 1, 5: 1, 6: 2, 7: 2, 8: 2, 9: 3, 10: 3, 1
 YEARS = list(range(1954, A.end_year + 1)); NYR = len(YEARS)
 
 df = pd.read_csv(A.csv)
-if 'sg' in df.columns: df = df[df.sg != 2]          # SPC raw file: drop per-state segments
+# Paper counting rule (tornado_core.load): box counts use whole tracks AND state segments;
+# per-tornado quantities (ring distances, totals) use whole tracks only (sg=1).
+if 'sg' in df.columns: df = df[df.sg.isin([1, 2])]
+else: df['sg'] = 1
 df['mag'] = pd.to_numeric(df['mag'], errors='coerce')
 df = df[(df.yr >= 1954) & (df.yr <= A.end_year) & (df.mag >= 1)].copy()
 df['si'] = df.mo.map(MON2SEA); df['yi'] = df.yr - 1954
@@ -67,6 +71,7 @@ for r in df.itertuples():
             k = (r.date, a, b)
             if k not in seen_day_box[t]:
                 seen_day_box[t].add(k); box[t, 1, r.si, r.yi, a, b] += 1
+        if r.sg != 1: continue                      # ring: one entry per tornado
         if dmin < BIN_KM * NBIN: ring_c[t, r.si, r.yi, int(dmin // BIN_KM)] += 1
         key = r.date; prev = day_min[t].get(key)
         if prev is None or dmin < prev[0]: day_min[t][key] = (dmin, r.si, r.yi)
@@ -112,13 +117,14 @@ rep = json.load(open(A.replication))
 
 def flat(a): return a.reshape(-1).astype(int).tolist()
 out = dict(
-    meta=dict(title='Alley Tracker: Boilermaker Edition', generated=datetime.date.today().isoformat(),
-              source='NOAA/NWS Storm Prediction Center, Severe Weather Database, 1950-2024_actual_tornadoes.csv',
+    meta=dict(title='Tornado Activity Shift Analysis, 1954–2024', generated=datetime.date.today().isoformat(),
+              source='NOAA/NWS Storm Prediction Center, Severe Weather Database, 1950-2024_all_tornadoes.csv',
               sourceUrl='https://www.spc.noaa.gov/wcm/', years=[YEARS[0], YEARS[-1]],
               grid=dict(lat0=LAT0, lon0=LON0, d=D, ny=NY, nx=NX), center=dict(lat=WL[0], lon=WL[1], name='West Lafayette, IN'),
               ringBinKm=BIN_KM, ringBins=NBIN, seasons=SEASONS,
               GE=rep['GE']['idx'], GW=rep['GW']['idx'],
-              tornadoesUsed={'f1': int((df.mag >= 1).sum()), 'f2': int((df.mag >= 2).sum())}),
+              tornadoesUsed={'f1': int(((df.mag >= 1) & (df.sg == 1)).sum()), 'f2': int(((df.mag >= 2) & (df.sg == 1)).sum())}),
+    paperCheck=dict(score=rep['score'], dataCheck=rep['data_check'], data=rep['data']),
     boxes={f'{t}{k}': {s: flat(box[ti, ki, si]) for si, s in enumerate(SEASONS)}
            for ti, t in enumerate(['f1', 'f2']) for ki, k in enumerate(['c', 'd'])},
     ring={f'{t}{k}': {s: flat(arr[ti, si]) for si, s in enumerate(SEASONS)}

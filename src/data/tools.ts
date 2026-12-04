@@ -646,7 +646,7 @@ export const tools: readonly Tool[] = [
   {
     id: "general-tool-12",
     slug: "alley-tracker",
-    title: "Alley Tracker: Boilermaker Edition",
+    title: "Tornado Activity Shift Analysis, 1954–2024",
     description:
       "Has Tornado Alley moved east? 70 years of NOAA tornado tracks, checked against Agee et al. (2016) and extended to 2024.",
     longDescription:
@@ -655,7 +655,7 @@ export const tools: readonly Tool[] = [
       "and Marmo (2016, J. Appl. Meteor. Climatol.) from the raw NOAA tornado " +
       "record, checks the result against their published numbers, and applies " +
       "the same method to 2014–2024. Includes an interactive map, a view of " +
-      "tornadoes near West Lafayette, and a downloadable PDF report.",
+      "tornadoes near West Lafayette, and downloadable results and method reports (PDF).",
     category: "general",
     icon: "tornado",
     difficulty: "advanced",

@@ -12,14 +12,14 @@ import {
 } from "./data";
 import { MAP_H, MAP_W, project, ringPolygon } from "./geo";
 import { PDF, lerpStops } from "./colors";
-import { PAPER_CREDIT, PROJECT, REFERENCES } from "../config";
+import { CHECK_NOTES, PAPER_CREDIT, PROJECT } from "../config";
+import { M, MUTED, makePdf } from "./pdf-kit";
 
 /**
- * Research-report PDF for the current selection, generated fully client-side.
- * Plain academic style (Times, black text, numbered sections, captioned
- * figures, booktabs-like tables). Every figure is drawn as vectors from the
- * same numbers the page shows, so the report and the page always agree.
- * jsPDF is imported lazily so it is only downloaded when the button is used.
+ * Results report PDF for the current selection, generated fully client-side.
+ * Every figure is drawn as vectors from the same numbers the page shows, so
+ * the report and the page always agree. The companion method report (how
+ * everything was computed) is lib/method-report.ts; both share lib/pdf-kit.
  */
 
 export interface ReportInput {
@@ -27,21 +27,6 @@ export interface ReportInput {
   sel: Selection;
   analysis: Analysis;
   sigByTag: Record<string, FieldSigResult>;
-  logoUrl: string;
-}
-
-const INK: [number, number, number] = [20, 20, 20];
-const MUTED: [number, number, number] = [95, 95, 95];
-const M = 20; // margin, mm
-
-/** The built-in Times font is WinAnsi-only: map the few non-WinAnsi glyphs we use. */
-function pdfSafe(t: string): string {
-  return t
-    .replace(/\u2212/g, "-")
-    .replace(/\u2192/g, "->")
-    .replace(/\u03b1/g, "alpha")
-    .replace(/\u2265/g, ">=")
-    .replace(/\u2264/g, "<=");
 }
 
 function rgb(h: string): [number, number, number] {
@@ -54,25 +39,7 @@ function rgb(h: string): [number, number, number] {
 const f = (v: number, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : "–");
 const sg = (v: number, d = 2) => (v > 0 ? "+" : "") + f(v, d);
 
-async function toDataUrl(url: string): Promise<string | null> {
-  try {
-    const blob = await (await fetch(url)).blob();
-    return await new Promise((res) => {
-      const r = new FileReader();
-      r.onload = () => res(r.result as string);
-      r.onerror = () => res(null);
-      r.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 export async function generateReport(inp: ReportInput): Promise<void> {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
-    import("jspdf"),
-    import("jspdf-autotable"),
-  ]);
   const { data, sel, analysis: an, sigByTag } = inp;
   const g = an.grid!,
     ring = an.ring!,
@@ -81,193 +48,63 @@ export async function generateReport(inp: ReportInput): Promise<void> {
   const unit = measureLabel(sel.rating, sel.measure);
   const A = rangeLabel(sel.a, sel.exclude2024),
     B = rangeLabel(sel.b, sel.exclude2024);
-  const logo = await toDataUrl(inp.logoUrl);
 
-  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
-  // Route every string through pdfSafe (text + wrapping measure the same glyphs).
-  const rawText = doc.text.bind(doc);
-  const rawSplit = doc.splitTextToSize.bind(doc);
-  const safe = (t: unknown) =>
-    typeof t === "string"
-      ? pdfSafe(t)
-      : Array.isArray(t)
-        ? t.map((x) => (typeof x === "string" ? pdfSafe(x) : x))
-        : t;
-  doc.text = ((t: unknown, ...rest: unknown[]) =>
-    (rawText as (...a: unknown[]) => JsPDF)(
-      safe(t),
-      ...rest,
-    )) as typeof doc.text;
-  // autoTable passes arrays of lines too, so sanitize strings and string arrays alike.
-  doc.splitTextToSize = ((t: unknown, ...rest: unknown[]) =>
-    (rawSplit as (...a: unknown[]) => string[])(
-      safe(t),
-      ...rest,
-    )) as typeof doc.splitTextToSize;
-  const W = doc.internal.pageSize.getWidth(),
-    H = doc.internal.pageSize.getHeight();
-  const TW = W - 2 * M;
-  let y = M;
+  const k = await makePdf();
+  const { doc, W, TW } = k;
 
-  const font = (
-    size: number,
-    style: "normal" | "bold" | "italic" | "bolditalic" = "normal",
-    color = INK,
-  ) => {
-    doc.setFont("times", style);
-    doc.setFontSize(size);
-    doc.setTextColor(...color);
-  };
-  const need = (h: number) => {
-    if (y + h > H - M - 8) {
-      doc.addPage();
-      y = M;
-    }
-  };
-  const para = (
-    text: string,
-    size = 10.5,
-    style: "normal" | "italic" = "normal",
-    gap = 2.5,
-  ) => {
-    font(size, style);
-    const lines = doc.splitTextToSize(text, TW) as string[];
-    const lh = size * 0.42;
-    need(lines.length * lh);
-    doc.text(lines, M, y + lh * 0.8, { align: "justify", maxWidth: TW });
-    y += lines.length * lh + gap;
-  };
-  const heading = (t: string, level: 1 | 2 = 1) => {
-    need(14);
-    y += level === 1 ? 3 : 1.5;
-    font(level === 1 ? 12.5 : 11, "bold");
-    doc.text(t, M, y + 4);
-    y += level === 1 ? 7.5 : 6.5;
-  };
-  const caption = (t: string) => {
-    font(9, "normal", MUTED);
-    const lines = doc.splitTextToSize(t, TW) as string[];
-    doc.text(lines, M, y + 3.2);
-    y += lines.length * 3.9 + 4;
-  };
-  const table = (
-    head: string[],
-    body: (string | number)[][],
-    opts: { colW?: number[]; fontSize?: number } = {},
-  ) => {
-    need(10 + body.length * 5);
-    autoTable(doc, {
-      startY: y,
-      head: [head.map(pdfSafe)],
-      body: body.map((r) => r.map((c) => pdfSafe(String(c)))),
-      theme: "plain",
-      margin: { left: M, right: M },
-      styles: {
-        font: "times",
-        fontSize: opts.fontSize ?? 9,
-        cellPadding: { top: 1, bottom: 1, left: 1.2, right: 1.2 },
-        textColor: INK,
-        lineColor: INK,
-      },
-      headStyles: { fontStyle: "bold", lineWidth: { top: 0.35, bottom: 0.2 } },
-      bodyStyles: { lineWidth: 0 },
-      columnStyles: opts.colW
-        ? Object.fromEntries(opts.colW.map((w, i) => [i, { cellWidth: w }]))
-        : undefined,
-      didDrawPage: () => undefined,
-    });
-    const last = (doc as unknown as { lastAutoTable: { finalY: number } })
-      .lastAutoTable.finalY;
-    doc.setDrawColor(...INK);
-    doc.setLineWidth(0.35);
-    doc.line(M, last, W - M, last);
-    y = last + 5;
-  };
+  // ── Title + summary ──────────────────────────────────────────────────
+  k.y += 6;
+  k.titleBlock(PROJECT.title, PROJECT.subtitle);
+  k.creditBox();
 
-  // ── Title block ───────────────────────────────────────────────────────
-  if (logo) {
-    const lw = 52,
-      lh = (lw * 225) / 1257;
-    doc.addImage(logo, "PNG", (W - lw) / 2, y, lw, lh);
-    y += lh + 8;
-  }
-  font(17, "bold");
-  doc.text(PROJECT.title, W / 2, y, { align: "center" });
-  y += 6.5;
-  font(11, "italic");
-  doc.text(PROJECT.subtitle, W / 2, y, { align: "center" });
-  y += 7;
-  font(12, "bold");
-  doc.text(PROJECT.author, W / 2, y, { align: "center" });
-  y += 5.5;
-  font(10.5);
-  for (const l of [
-    `${PROJECT.courseLine} · Instructor: ${PROJECT.instructor}`,
-    `${PROJECT.department}, ${PROJECT.university}`,
-    new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }),
-  ]) {
-    doc.text(l, W / 2, y, { align: "center" });
-    y += 4.8;
-  }
-  y += 4;
-
-  // credit box
-  font(9.5);
-  const credit = doc.splitTextToSize(
-    `Based on: ${PAPER_CREDIT.authors} (2016), "${PAPER_CREDIT.title}," ${PAPER_CREDIT.journal}, doi:${PAPER_CREDIT.doi}. ${PAPER_CREDIT.note}`,
-    TW - 8,
-  ) as string[];
-  const ch = credit.length * 4 + 4;
-  doc.setFillColor(245, 243, 238);
-  doc.setDrawColor(207, 185, 145);
-  doc.setLineWidth(0.8);
-  doc.rect(M, y, TW, ch, "F");
-  doc.line(M, y, M, y + ch);
-  doc.text(credit, M + 4, y + 5);
-  y += ch + 7;
-
-  // ── Summary ──────────────────────────────────────────────────────────
   const rows = data.validation;
   const comp = rows.filter((r) => r.diff_pct !== null);
   const close = comp.filter((r) => Math.abs(r.diff_pct!) <= 10).length;
   const x24 = data.extension.thru2024,
     x23 = data.extension.thru2023;
-  heading("Summary");
-  for (const s of [
-    `1. Our analysis. Starting from the raw NOAA tornado record, our own code finds the same eastward shift: tornado activity fell in Oklahoma/Texas and rose in Tennessee/Alabama between 1954–83 and 1984–2013.`,
-    `2. Check. ${close} of ${comp.length} numbers published by ${PAPER_CREDIT.short} are matched within 10%, and the field-significance test gives the same verdict (real shift).`,
-    `3. After 2013. With the same method, the shift is still there in 2014–2024 (east box ${f(x24.east_west.III.east, 1)} vs west box ${f(x24.east_west.III.west, 1)} tornadoes/yr) but it has not grown. Leaving out the record year 2024 gives ${f(x23.east_west.III.east, 1)} vs ${f(x23.east_west.III.west, 1)}.`,
+  const ew = x24.east_west;
+  k.heading("Summary");
+  for (const [h, s] of [
+    [
+      "1. Tornado Alley moved east.",
+      `Starting from the raw NOAA tornado record, our own code finds the shift the paper reports. In the central Tennessee box, (E)F1+ tornadoes went from ${f(ew.I.east, 1)} to ${f(ew.II.east, 1)} a year between 1954–83 and 1984–2013; in the southern Oklahoma box they fell from ${f(ew.I.west, 1)} to ${f(ew.II.west, 1)}.`,
+    ],
+    [
+      "2. It matches the paper.",
+      `${close} of ${comp.length} numbers published by ${PAPER_CREDIT.short} are matched within 10%, and the field-significance test gives the same verdict.`,
+    ],
+    [
+      "3. It still holds after 2013.",
+      `With the same method, 2014–2024 gives ${f(ew.III.east, 1)} a year in the east box against ${f(ew.III.west, 1)} in the west box (${f(x23.east_west.III.east, 1)} vs ${f(x23.east_west.III.west, 1)} without the record year 2024). The gap has held but not grown.`,
+    ],
   ])
-    para(s, 10.5, "normal", 2);
+    k.lead(h!, s!, 10.5, 2.5);
+  k.para(
+    "How every number was computed is set out in the separate method report (download it from the tool).",
+    9.5,
+    "italic",
+  );
 
-  // ── 1. Our analysis ──────────────────────────────────────────────────
-  doc.addPage();
-  y = M;
-  heading("1. Our analysis");
-  para(
+  // ── 1. The map for this selection ────────────────────────────────────
+  k.newPage();
+  k.heading("1. Your selection");
+  k.para(
     `${unit}, ${seasonLabel(sel.season).toLowerCase()}: ${B} compared with ${A}.`,
-    10.5,
-    "normal",
-    2,
   );
   const mapW = TW * 0.78,
     mapH = (mapW * MAP_H) / MAP_W;
-  drawMap(doc, data, sel, g.diff, sig ?? null, (W - mapW) / 2, y, mapW);
-  y += mapH + 3;
-  drawDivLegend(doc, (W - 80) / 2, y, 80, Math.max(...g.diff.map(Math.abs)));
-  y += 9;
-  caption(
-    "Figure 1. Change per year in each 2.5° box (red = more, blue = fewer). Dots = significant change. Star = West Lafayette.",
+  drawMap(doc, data, sel, g.diff, sig ?? null, (W - mapW) / 2, k.y, mapW);
+  k.y += mapH + 3;
+  drawDivLegend(doc, (W - 80) / 2, k.y, 80, Math.max(...g.diff.map(Math.abs)));
+  k.y += 9;
+  k.caption(
+    "Figure 1. Change per year in each 2.5° box (red = more, blue = fewer). Dots = significant change. Solid frame = biggest rise, dashed = biggest drop. Star = West Lafayette.",
   );
   if (sig)
-    para(
+    k.para(
       `${f(sig.N, 0)}% of the boxes changed significantly; chance alone would give up to ${f(sig.threshold, 0)}%. The shift is ${sig.fieldSignificant ? "real (field significant)" : "not distinguishable from chance"}.`,
     );
-  table(
+  k.table(
     ["Season", "Biggest rise / yr", "Biggest drop / yr", "Real shift?"],
     seasonal.map((r) => [
       seasonLabel(r.season),
@@ -283,16 +120,19 @@ export async function generateReport(inp: ReportInput): Promise<void> {
   );
 
   // ── 2. Check against the paper ───────────────────────────────────────
-  doc.addPage();
-  y = M;
-  heading(`2. Check against ${PAPER_CREDIT.short}`);
-  para(
-    `${close} of ${comp.length} published numbers within 10%. Larger gaps are listed, not hidden; NOAA has revised the database since 2016.`,
-    10.5,
-    "normal",
-    2,
+  k.newPage();
+  k.heading(`2. Check against ${PAPER_CREDIT.short}`);
+  k.para(
+    `${close} of ${comp.length} published numbers within 10%. Larger gaps are listed, not hidden.`,
   );
-  table(
+  const dc = data.paperCheck.dataCheck;
+  for (const n of [
+    CHECK_NOTES.counting,
+    ...(dc && dc.max_row_diff === 0 ? [CHECK_NOTES.data] : []),
+    CHECK_NOTES.unreproduced,
+  ])
+    k.para(n, 9, "normal", 1.5);
+  k.table(
     ["Published number", "Paper", "Ours", "Diff."],
     rows.map((r) => [
       `${r.group}: ${r.what}`,
@@ -306,94 +146,48 @@ export async function generateReport(inp: ReportInput): Promise<void> {
   );
 
   // ── 3. After 2013 ────────────────────────────────────────────────────
-  doc.addPage();
-  y = M;
-  heading("3. Same method after 2013");
+  k.newPage();
+  k.heading("3. Same method after 2013");
   const ahead = (r: { ci99: number[] }) =>
     r.ci99[0]! > 0 ? "yes" : "not quite";
-  table(
-    ["(E)F1+ tornadoes per year", "2014–2024", "2014–2023"],
+  k.table(
+    ["(E)F1+ tornadoes per year", "1954–83", "1984–2013", "2014–24", "2014–23"],
     [
       [
-        "East box (central Tennessee), 1954–83 / 1984–2013",
-        `${f(x24.east_west.I.east, 1)} / ${f(x24.east_west.II.east, 1)}`,
-        "same",
-      ],
-      [
-        "East box, 2014 onward",
-        f(x24.east_west.III.east, 1),
+        "East box (central Tennessee)",
+        f(ew.I.east, 1),
+        f(ew.II.east, 1),
+        f(ew.III.east, 1),
         f(x23.east_west.III.east, 1),
       ],
       [
-        "West box (southern Oklahoma), 1954–83 / 1984–2013",
-        `${f(x24.east_west.I.west, 1)} / ${f(x24.east_west.II.west, 1)}`,
-        "same",
-      ],
-      [
-        "West box, 2014 onward",
-        f(x24.east_west.III.west, 1),
+        "West box (southern Oklahoma)",
+        f(ew.I.west, 1),
+        f(ew.II.west, 1),
+        f(ew.III.west, 1),
         f(x23.east_west.III.west, 1),
       ],
-      [
-        "East still ahead? (99% confidence)",
-        ahead(x24.east_west.III),
-        ahead(x23.east_west.III),
-      ],
-      [
-        "Map still differs from 1954–83? (field test)",
-        x24.field_sig_III_vs_I.f1.field_significant ? "yes" : "no",
-        x23.field_sig_III_vs_I.f1.field_significant ? "yes" : "no",
-      ],
     ],
-    { fontSize: 9, colW: [TW - 60, 30, 30] },
+    { fontSize: 9, colW: [TW - 88, 22, 22, 22, 22] },
   );
-  caption(
-    `Only ${x24.n_years} years so far, so this is a first look. 2024 was a record year (943 (E)F1+ tornadoes).`,
+  k.para(
+    `East box still ahead at 99% confidence: ${ahead(ew.III)} (to 2024), ${ahead(x23.east_west.III)} (to 2023). Map still differs from 1954–83 (field test): ${x24.field_sig_III_vs_I.f1.field_significant ? "yes" : "no"}. Only ${x24.n_years} years so far, so this is a first look.`,
   );
 
-  heading(`4. Near Purdue (within ${sel.radiusKm} km of West Lafayette)`);
-  drawBars(doc, M, y, TW, 46, ring, sel);
-  y += 50;
-  caption(
+  k.heading(`4. Near Purdue (within ${sel.radiusKm} km of West Lafayette)`);
+  drawBars(doc, M, k.y, TW, 46, ring, sel);
+  k.y += 50;
+  k.caption(
     `Figure 2. ${unit} per year. Blue = ${A}, orange = ${B}; lines = averages.`,
   );
-  para(
+  k.para(
     `Average ${f(ring.a.mean, 1)} per year in ${A} and ${f(ring.b.mean, 1)} in ${B} (change ${sg(ring.diff.diff, 1)}; ${ring.diff.ci95[0] > 0 || ring.diff.ci95[1] < 0 ? "significant" : "not significant"} at 95%).`,
   );
 
-  heading("Method");
-  for (const s of [
-    "Data: NOAA Storm Prediction Center tornado tracks, 1954–2024, (E)F1 and stronger.",
-    "Grid: 2.5° boxes over 30–50°N, 80–105°W; a tornado counts in every box its straight path touches.",
-    "Field test: block bootstrap (5-year blocks, 10 000 runs) with a Monte Carlo threshold, alpha = 0.05.",
-    `All following ${PAPER_CREDIT.short}; our code is independent and checked in Section 2.`,
-  ])
-    para(`• ${s}`, 9.5, "normal", 1);
-
-  heading("References");
-  font(9);
-  for (const r of REFERENCES) {
-    const lines = doc.splitTextToSize(r, TW - 6) as string[];
-    need(lines.length * 4 + 1.5);
-    doc.text(lines, M + 6, y + 3, { maxWidth: TW - 6 });
-    y += lines.length * 4 + 1.5;
-  }
-
-  // footers
-  const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) {
-    doc.setPage(i);
-    font(8.5, "normal", MUTED);
-    doc.text(
-      `${PROJECT.author} · ${PROJECT.courseLine}, ${PROJECT.university} · method: ${PAPER_CREDIT.short}`,
-      M,
-      H - 10,
-    );
-    doc.text(`Page ${i} of ${n}`, W - M, H - 10, { align: "right" });
-  }
-
-  doc.save(
-    `alley-tracker-report-${sel.a[0]}-${sel.a[1]}_vs_${sel.b[0]}-${sel.b[1]}.pdf`,
+  k.references();
+  k.finish(
+    "results",
+    `${PROJECT.fileStem}-results-${sel.a[0]}-${sel.a[1]}_vs_${sel.b[0]}-${sel.b[1]}.pdf`,
   );
 }
 

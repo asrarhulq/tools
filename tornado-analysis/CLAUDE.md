@@ -1,6 +1,6 @@
 # Tornado shift project (Purdue final project, ME/EAPS class)
 
-Goal: replicate Agee, Larson, Childs, Marmo (2016), JAMC 55, 1681-1697 (agee_2016.pdf), then extend past 2013, and build an interactive Next.js tool "Alley Tracker: Boilermaker Edition".
+Goal: replicate Agee, Larson, Childs, Marmo (2016), JAMC 55, 1681-1697 (agee_2016.pdf), then extend past 2013, and build an interactive Next.js tool "Tornado Activity Shift Analysis, 1954–2024" (originally "Alley Tracker: Boilermaker Edition"; renamed 2026-12-04, URL slug alley-tracker kept).
 
 ## Method (from the paper)
 - Domain 30-50N, 80-105W, 2.5 degree boxes. (E)F1+ only (F0 excluded). Significant = F2+.
@@ -26,6 +26,13 @@ Goal: replicate Agee, Larson, Childs, Marmo (2016), JAMC 55, 1681-1697 (agee_201
 - Validation: 30 of 33 published numbers within 10%. Outside: F2+ busiest box Period II (162 vs 185), central-TN tornado-day change (14 vs 29, F2+ 15 vs 25; same box is still the domain's largest increase). Field significance verdict matches (F1+ N 30% vs 27.5%).
 - Paper's "southern Mississippi" = box 30-32.5N, 92.5-90W (SON 74 -> 122 vs paper 74 -> 124).
 - After 2013: east box 13.3/yr vs west 7.5 (to 2024); 12.7 vs 6.5 (to 2023). Shift holds, not grown.
+
+## Paper-accuracy pass (2026-12-04, supersedes the replication numbers above)
+- Data check: the SPC file as published in 2015 (data/spc-archive/, Wayback copy of 1950-2014_torn.csv.zip, the authors' data) has 30,319 F1+ tracks 1954-2013 vs 30,332 now; re-running the whole validation on it changes NO number. So database revisions do NOT explain the gaps (old note above was wrong).
+- The gap was the counting rule: the paper evidently counted every row of the SPC file, i.e. whole tracks (sg=1) PLUS state segments (sg=2), so state-line-crossing tornadoes count twice in a box. tornado_core.load(rows='paper') does this; rows='tracks' (sg=1) for state totals and the Purdue ring. Needs the *all_tornadoes* CSV.
+- Validation now compares at the boxes the paper names (SE OK/NE TX = 32.5-35N 97.5-95W, etc.) and covers 46 published numbers: 43 within 10%, 38 within 5%, mean |err| 4.0%. N Alabama 476 vs 477, F2+ busiest 182 vs 185, central TN F2+ 84/163 vs 84/166. Field sig F1+ 28.75% vs 27.5, F2+ 40 vs 37.5.
+- Still off: central-TN tornado-day change +14/+15 vs paper +29/+25 (7 day definitions tried: CST, UTC, 12Z convective day, start box, start/end boxes, F0 included; none closer; all other day numbers match) -> likely paper inconsistency. OK state totals 1193 vs 1096 (from the paper's unpublished "preliminary" state counts).
+- After 2013 with the paper rule: east 14.6 vs west 7.7/yr (to 2024; 99% CI now excludes 0), 14.1 vs 6.6 (to 2023). Shift holds, gap not grown.
 
 ## Next
 1. Get the SPC file through 2024/2025 (spc.noaa.gov/wcm, download manually; it blocks bots). NCEI Storm Events is only a cross-check (it splits tornadoes by county).

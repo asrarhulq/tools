@@ -1,16 +1,19 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Image from "next/image";
-import { Download, FileDown, Loader2, RotateCcw, Table2 } from "lucide-react";
+import {
+  BookOpen,
+  Download,
+  FileDown,
+  Loader2,
+  RotateCcw,
+  Table2,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { ToolWithHref } from "@/types/tool";
 import { JsonLd } from "@/components/seo/json-ld";
 import { softwareApplicationSchema } from "@/lib/json-ld";
-import logoLight from "./assets/purdue-logo-light.svg";
-import logoDark from "./assets/purdue-logo-dark.svg";
-import logoPng from "./assets/purdue-logo-light.png";
-import { PAPER_CREDIT, PROJECT, REFERENCES } from "./config";
+import { PAPER_CREDIT, PROJECT } from "./config";
 import type { BoxIdx, Selection, SeasonFilter } from "./lib/types";
 import {
   boxBounds,
@@ -28,6 +31,8 @@ import {
   AfterPanel,
   EastWestPanel,
   GridTable,
+  KeyFindings,
+  MethodPanel,
   PeriodStats,
   SeasonalPanel,
   ValidationPanel,
@@ -36,7 +41,7 @@ import {
 import { Field, Panel, Segmented, YearRangeSlider } from "./ui/primitives";
 
 /**
- * Alley Tracker: Boilermaker Edition — redoes the analysis of Agee et al.
+ * Tornado Activity Shift Analysis, 1954–2024 — redoes the analysis of Agee et al.
  * (2016) from the raw NOAA tornado record, checks it against their published
  * numbers, and continues the same method past 2013. Lazy-loaded; the dataset
  * (~40 kB gzipped), the stats worker and jsPDF each load only when needed.
@@ -64,7 +69,7 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
   const { data, error } = useAlleyData();
   const [sel, setSel] = useState<Selection>(DEFAULT);
   const [showTable, setShowTable] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"results" | "method" | null>(null);
   const dark = useIsDark();
   const an = useAnalysis(data, sel);
   const fs = useFieldSignificance(data, sel);
@@ -79,22 +84,31 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
 
   const download = async () => {
     if (!data || fs.status !== "done") return;
-    setBusy(true);
+    setBusy("results");
     try {
       const { generateReport } = await import("./lib/report");
-      await generateReport({
-        data,
-        sel,
-        analysis: an,
-        sigByTag: fs.byTag,
-        logoUrl: logoPng.src,
-      });
-      toast.success("Report downloaded");
+      await generateReport({ data, sel, analysis: an, sigByTag: fs.byTag });
+      toast.success("Results report downloaded");
     } catch (e) {
       console.error("[alley-tracker] report failed", e);
       toast.error("Could not build the PDF", { description: String(e) });
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  };
+
+  const downloadMethod = async () => {
+    if (!data) return;
+    setBusy("method");
+    try {
+      const { generateMethodReport } = await import("./lib/method-report");
+      await generateMethodReport(data);
+      toast.success("Method report downloaded");
+    } catch (e) {
+      console.error("[alley-tracker] method report failed", e);
+      toast.error("Could not build the PDF", { description: String(e) });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -128,7 +142,7 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `alley-tracker-grid-${sel.rating}${sel.measure}-${sel.season}.csv`;
+    a.download = `${PROJECT.fileStem}-grid-${sel.rating}${sel.measure}-${sel.season}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -144,18 +158,6 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
       <header className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="flex flex-col gap-2.5">
-            <Image
-              src={logoLight}
-              alt="Purdue University"
-              className="h-8 w-auto self-start dark:hidden"
-              priority
-            />
-            <Image
-              src={logoDark}
-              alt="Purdue University"
-              className="hidden h-8 w-auto self-start dark:block"
-              priority
-            />
             <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--color-foreground)] sm:text-3xl">
               {PROJECT.title}
             </h1>
@@ -172,15 +174,28 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
             <button
               type="button"
               onClick={download}
-              disabled={!data || fs.status !== "done" || busy}
+              disabled={!data || fs.status !== "done" || busy !== null}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary-foreground)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              {busy ? (
+              {busy === "results" ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <FileDown className="size-4" />
               )}
-              {fs.status !== "done" ? "Preparing…" : "Download PDF report"}
+              {fs.status !== "done" ? "Preparing…" : "Results report (PDF)"}
+            </button>
+            <button
+              type="button"
+              onClick={downloadMethod}
+              disabled={!data || busy !== null}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50"
+            >
+              {busy === "method" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <BookOpen className="size-4" />
+              )}
+              Method report (PDF)
             </button>
             <button
               type="button"
@@ -192,8 +207,8 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
             </button>
           </div>
         </div>
-        <div className="mt-4 rounded-lg border-l-2 border-[#cfb991] bg-[var(--color-surface-2)] px-3 py-2 text-xs text-[var(--color-foreground)]">
-          <span className="microlabel mr-2">Based on</span>
+        <div className="mt-4 rounded-lg border-l-2 border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-xs text-[var(--color-foreground)]">
+          <span className="mr-1.5 font-medium">Based on</span>
           {PAPER_CREDIT.authors} (2016),{" "}
           <a
             href={PAPER_CREDIT.url}
@@ -215,9 +230,11 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
         <div className="h-[520px] animate-pulse rounded-[var(--radius)] bg-[var(--color-surface-2)]" />
       ) : (
         <>
+          <KeyFindings data={data!} />
+
           {/* ── Step 1: our analysis ────────────────────────────── */}
           <Panel
-            title="Step 1 · Our analysis of the NOAA tornado record"
+            title="Step 1 · Explore the map"
             action={
               <button
                 type="button"
@@ -366,9 +383,13 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
                   Leave out 2024 (record year)
                 </label>
                 <div className="mt-1 border-t border-[var(--color-border)] pt-3">
-                  <div className="microlabel mb-2">
-                    Selected box · {boxShort(data!, sel.box)} · click the map to
-                    change
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-sm font-medium text-[var(--color-foreground)]">
+                      Box {boxShort(data!, sel.box)}
+                    </span>
+                    <span className="text-xs text-[var(--color-muted-foreground)]">
+                      Click the map to pick another box
+                    </span>
                   </div>
                   <PeriodStats s={an.box!} sel={sel} dark={dark} />
                   <div className="mt-2">
@@ -385,7 +406,7 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
           </Panel>
 
           {/* ── Steps 2 and 3 ──────────────────────────────────── */}
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid items-start gap-4 xl:grid-cols-2">
             <ValidationPanel data={data!} />
             <AfterPanel data={data!} />
           </div>
@@ -412,9 +433,8 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
               </label>
             }
           >
-            <p className="mb-3 text-sm text-[var(--color-muted-foreground)]">
-              {unit} passing within {sel.radiusKm} km of West Lafayette, per
-              year.
+            <p className="mb-2 text-sm text-[var(--color-muted-foreground)]">
+              {unit} passing within {sel.radiusKm} km of West Lafayette.
             </p>
             <PeriodStats s={an.ring!} sel={sel} dark={dark} />
             <div className="mx-auto mt-3 max-w-3xl">
@@ -451,35 +471,11 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
             </div>
           </details>
 
-          <details className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-            <summary className="microlabel cursor-pointer select-none">
-              How it works &amp; references
-            </summary>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-[var(--color-muted-foreground)]">
-              <li>
-                Data: NOAA Storm Prediction Center tornado tracks, 1954–2024,
-                (E)F1 and stronger (
-                {data!.meta.tornadoesUsed.f1.toLocaleString()} tornadoes).
-              </li>
-              <li>
-                Grid: 2.5° boxes over 30–50°N, 80–105°W. A tornado counts in
-                every box its straight path touches.
-              </li>
-              <li>
-                Field test: block bootstrap (5-year blocks, 10 000 runs) with a
-                Monte Carlo threshold, α = 0.05.
-              </li>
-              <li>
-                All of this follows {PAPER_CREDIT.short}; our code is
-                independent and is checked against their numbers in Step 2.
-              </li>
-            </ul>
-            <ol className="mt-3 list-decimal space-y-1 pl-5 text-xs text-[var(--color-muted-foreground)]">
-              {REFERENCES.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ol>
-          </details>
+          <MethodPanel
+            data={data!}
+            onMethodReport={downloadMethod}
+            busy={busy === "method"}
+          />
         </>
       )}
     </div>

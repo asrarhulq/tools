@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Small UI vocabulary for the Alley Tracker: hairline panels, uppercase micro-
+ * Small UI vocabulary for the tornado shift analysis: hairline panels, uppercase micro-
  * labels, mono tabular readouts and a segmented control — the same "precision
  * instrument" idiom as the hub's other research tools.
  */

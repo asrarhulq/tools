@@ -61,7 +61,7 @@ fig.tight_layout(); fig.savefig(os.path.join(FIG,'g3_boxes.png'),dpi=220); plt.c
 # F5 tool schematic
 fig,ax=plt.subplots(figsize=(7,3.2)); ax.set_xlim(0,1); ax.set_ylim(0,1); ax.axis('off')
 ax.add_patch(Rectangle((0.01,0.03),0.98,0.94,fc='white',ec=INK,lw=0.9))
-ax.text(0.03,0.92,'Alley Tracker: Boilermaker Edition',fontsize=9,fontweight='bold',va='center')
+ax.text(0.03,0.92,'Tornado Activity Shift Analysis, 1954–2024',fontsize=9,fontweight='bold',va='center')
 ax.add_patch(Rectangle((0.03,0.08),0.6,0.76,fc='#F2F2F2',ec=INK,lw=0.7))
 for i in range(8):
     ax.plot([0.03+0.6*i/8]*2,[0.08,0.84],color='white',lw=0.8)

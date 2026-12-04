@@ -1,5 +1,5 @@
 /**
- * Pure, dependency-free statistics for Alley Tracker. A direct TypeScript port
+ * Pure, dependency-free statistics for the tornado shift analysis. A direct TypeScript port
  * of tornado-analysis/scripts/stats3.py so the page can re-run the paper's
  * tests for ANY pair of periods / season / rating the user picks, not just the
  * fixed Period I/II/III published in the report.

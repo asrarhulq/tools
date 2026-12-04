@@ -26,6 +26,13 @@ export interface ValidationRow {
   diff_pct: number | null;
 }
 
+export interface PaperScore {
+  n: number;
+  within5: number;
+  within10: number;
+  mean_abs_pct: number;
+}
+
 export interface FieldSigSummary {
   N_pct: number;
   threshold_pct: number;
@@ -76,6 +83,28 @@ export interface AlleyData {
   /** flat [lon, lat, lon, lat, …] polylines */
   outline: number[][];
   validation: ValidationRow[];
+  /** summary of the paper check, and the re-run on the 2015 NOAA file */
+  paperCheck: {
+    score: PaperScore;
+    data: {
+      first_year: number;
+      last_year: number;
+      f1_tracks: number;
+      f1_rows_with_segments: number;
+      f1_tracks_no_end_point: number;
+      software: string;
+    };
+    dataCheck: {
+      archive: string;
+      f1_tracks_current: number;
+      f1_tracks_archive: number;
+      only_current: number;
+      only_archive: number;
+      rating_changed: number;
+      score_archive: PaperScore;
+      max_row_diff: number;
+    } | null;
+  };
   fieldSig: Record<"f1_II_vs_I" | "f2_II_vs_I", FieldSigSummary>;
   extension: Record<"thru2024" | "thru2023", ExtensionRun>;
 }
