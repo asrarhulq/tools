@@ -44,3 +44,10 @@ Goal: replicate Agee, Larson, Childs, Marmo (2016), JAMC 55, 1681-1697 (agee_201
 
 ## Style
 Professional, plain Times-style PDFs, no decoration. Refer to "Professor Ernest Agee".
+
+## Course submission (2026-12-16, EAPS 22500 Option 1)
+- Grading guide + Word template: public/Final_MiniProject_*.{pdf,docx} (2 pages max incl. 2 figures, 11-pt Arial, refs + AI statement on page 3, ≥1 class-equation calculation with units).
+- `scripts/build_notebook.py` -> submission/Haq_Asrar_Processing.ipynb (self-contained, Colab-ready; downloads the SPC CSV if absent); run it to write figure1/2.png + report_numbers.json.
+- `scripts/build_report.py TEMPLATE submission/` fills the course template -> Haq_Asrar_Report.docx; export PDF from Word (AppleScript export hangs on Word's file-access prompt).
+- Calculations in report: arc length s = R cos(phi) dlambda for the centre shift (162 km E, 93 km S, I->III) and Clausius-Clapeyron (6.5%/K). Credits Prof. Daniel Chavas (instructor) and Prof. Ernest Agee.
+- submission/ is gitignored (personal report + 8 MB raw CSV). The web page links the raw CSV at NOAA and hosts the notebook at public/downloads/tornado-shift-processing.ipynb (Colab link via GitHub).

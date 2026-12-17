@@ -1,14 +1,28 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { BookOpen, Loader2 } from "lucide-react";
+import {
+  BookOpen,
+  Download,
+  ExternalLink,
+  FileDown,
+  Loader2,
+  Table2,
+} from "lucide-react";
 import type { AlleyData, BoxIdx, Selection, ValidationRow } from "../lib/types";
 import type { FieldSigResult } from "../lib/stats";
 import type { EastWestRow, SeasonRow, SeriesStats } from "../state/analysis";
 import { NX, NY, boxShort, rangeLabel, seasonLabel } from "../lib/data";
 import { SERIES } from "../lib/colors";
-import { CHECK_NOTES, CREDITS, PAPER_CREDIT, REFERENCES } from "../config";
-import { Panel, Swatch, fmt, fmtCI, signed } from "./primitives";
+import {
+  CHECK_NOTES,
+  CREDITS,
+  DATA_SOURCE,
+  NOTEBOOK,
+  PAPER_CREDIT,
+  REFERENCES,
+} from "../config";
+import { HelpButton, Panel, Swatch, fmt, fmtCI, signed } from "./primitives";
 import { cn } from "@/lib/utils";
 
 /**
@@ -104,9 +118,7 @@ export function PeriodStats({
 
 function Num({ children }: { children: React.ReactNode }) {
   return (
-    <span className="font-mono text-base font-semibold tabular-nums">
-      {children}
-    </span>
+    <span className="text-base font-semibold tabular-nums">{children}</span>
   );
 }
 
@@ -122,7 +134,7 @@ export function KeyFindings({ data }: { data: AlleyData }) {
   const line = (place: string, a: number, b: number) => (
     <div className="flex items-baseline justify-between gap-2 text-sm">
       <span className="text-[var(--color-muted-foreground)]">{place}</span>
-      <span className="font-mono tabular-nums">
+      <span className="tabular-nums">
         {fmt(a, 1)}{" "}
         <span className="text-[var(--color-muted-foreground)]">→</span>{" "}
         <strong className="font-semibold">{fmt(b, 1)}</strong>
@@ -133,7 +145,7 @@ export function KeyFindings({ data }: { data: AlleyData }) {
     <section aria-label="Key findings" className="grid gap-3 md:grid-cols-3">
       <div className={card}>
         <h2 className="font-semibold text-[var(--color-foreground)]">
-          1 · Tornado Alley moved east
+          Tornado Alley moved east
         </h2>
         <p className="text-xs text-[var(--color-muted-foreground)]">
           (E)F1+ tornadoes a year, 1954–83 → 1984–2013
@@ -143,9 +155,9 @@ export function KeyFindings({ data }: { data: AlleyData }) {
       </div>
       <div className={card}>
         <h2 className="font-semibold text-[var(--color-foreground)]">
-          2 · Our numbers match the paper
+          Our numbers match the paper
         </h2>
-        <p className="font-mono text-3xl font-semibold text-[var(--color-foreground)] tabular-nums">
+        <p className="text-3xl font-semibold text-[var(--color-foreground)] tabular-nums">
           {close}
           <span className="text-lg text-[var(--color-muted-foreground)]">
             {" "}
@@ -158,7 +170,7 @@ export function KeyFindings({ data }: { data: AlleyData }) {
       </div>
       <div className={card}>
         <h2 className="font-semibold text-[var(--color-foreground)]">
-          3 · Still true after 2013
+          Still true after 2013
         </h2>
         <p className="text-xs text-[var(--color-muted-foreground)]">
           (E)F1+ tornadoes a year, 2014–2024
@@ -204,7 +216,13 @@ function groupLabel(g: string) {
   return m ? `${season[m[1]!]}, ${core}` : core;
 }
 
-export function ValidationPanel({ data }: { data: AlleyData }) {
+export function ValidationPanel({
+  data,
+  onHelp,
+}: {
+  data: AlleyData;
+  onHelp: () => void;
+}) {
   const [all, setAll] = useState(false);
   const rows = data.validation.filter((r) => r.diff_pct !== null);
   const close = rows.filter((r) => Math.abs(r.diff_pct!) <= 10).length;
@@ -220,7 +238,12 @@ export function ValidationPanel({ data }: { data: AlleyData }) {
   const fs = data.fieldSig;
   const dc = data.paperCheck.dataCheck;
   return (
-    <Panel title="Step 2 · Check against the paper, 1954–2013">
+    <Panel
+      title="Check against the paper (1954–2013)"
+      action={
+        <HelpButton onClick={onHelp} label="How to read the paper check" />
+      }
+    >
       <p className="mb-3 text-sm text-[var(--color-foreground)]">
         <strong className="font-semibold">
           {close} of {rows.length}
@@ -259,12 +282,10 @@ export function ValidationPanel({ data }: { data: AlleyData }) {
                   <td className="py-1.5 pr-2">
                     {r.what.replace(" (from stated %)", " *")}
                   </td>
-                  <td className="pr-3 text-right font-mono text-[var(--color-muted-foreground)] tabular-nums">
+                  <td className="pr-3 text-right text-[var(--color-muted-foreground)] tabular-nums">
                     {r.paper}
                   </td>
-                  <td className="pr-3 text-right font-mono tabular-nums">
-                    {r.ours}
-                  </td>
+                  <td className="pr-3 text-right tabular-nums">{r.ours}</td>
                   <td className="text-center">
                     <Match r={r} />
                   </td>
@@ -312,10 +333,10 @@ export function AfterPanel({ data }: { data: AlleyData }) {
   const a = data.extension.thru2024,
     b = data.extension.thru2023;
   const ew = a.east_west;
-  const cell = "pr-3 text-right font-mono tabular-nums";
+  const cell = "pr-3 text-right tabular-nums";
   const holds = a.east_west.III.ci99[0]! > 0;
   return (
-    <Panel title="Step 3 · Same method, after 2013">
+    <Panel title="Same method after 2013">
       <p className="mb-3 text-sm text-[var(--color-foreground)]">
         The eastward shift is{" "}
         <strong className="font-semibold">
@@ -369,57 +390,144 @@ export function AfterPanel({ data }: { data: AlleyData }) {
 
 // ───────────────────────────────────────────────────── method + credits
 
-export function MethodPanel({
+/**
+ * Everything needed to check or redo the work: the raw NOAA file (linked at
+ * the source, not re-hosted), the processing notebook that makes the figures,
+ * the two PDF reports, and the small CSV of whatever the map is showing.
+ */
+export function DataFilesPanel({
   data,
-  onMethodReport,
   busy,
+  resultsReady,
+  onResults,
+  onMethod,
+  onMapCsv,
 }: {
   data: AlleyData;
-  onMethodReport: () => void;
-  busy: boolean;
+  busy: "results" | "method" | null;
+  resultsReady: boolean;
+  onResults: () => void;
+  onMethod: () => void;
+  onMapCsv: () => void;
 }) {
+  const btn =
+    "inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-3.5 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50";
+  const link =
+    "text-[var(--color-foreground)] underline decoration-[var(--color-border)] underline-offset-2 hover:decoration-current";
+  const row =
+    "flex flex-col gap-3 border-t border-[var(--color-border)] py-4 first:border-t-0 first:pt-0 sm:flex-row sm:items-start sm:justify-between";
   return (
-    <Panel title="How it works">
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-[var(--color-foreground)]">
-          <li>
-            Take every (E)F1+ tornado NOAA recorded from 1954 to 2024 (
-            {data.meta.tornadoesUsed.f1.toLocaleString()} tornadoes).
-          </li>
-          <li>
-            Cut the map into 2.5° boxes and count a tornado in every box its
-            path touches, the way the paper does.
-          </li>
-          <li>
-            Compare yearly averages between two periods, and test whether the
-            change is bigger than chance would give.
-          </li>
-          <li>
-            Check the results against the paper, then repeat for 2014–2024.
-          </li>
-        </ol>
-        <div className="flex flex-col gap-2 text-sm">
-          <p className="text-[var(--color-muted-foreground)]">
-            The method report gives every step in full: data, counting rule,
-            statistics, where we differ from the paper, and how to reproduce it.
-          </p>
-          <button
-            type="button"
-            onClick={onMethodReport}
-            disabled={busy}
-            className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50"
-          >
-            {busy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <BookOpen className="size-4" />
-            )}
-            Method report (PDF)
-          </button>
+    <Panel id="data-files" title="Data & files">
+      <div className="text-sm">
+        <div className={row}>
+          <div className="max-w-xl">
+            <h3 className="font-medium text-[var(--color-foreground)]">
+              1. Raw data (NOAA)
+            </h3>
+            <p className="mt-1 text-[var(--color-muted-foreground)]">
+              Every U.S. tornado since 1950 from the NOAA Storm Prediction
+              Center:{" "}
+              <span className="font-mono text-xs">{DATA_SOURCE.file}</span> (
+              {DATA_SOURCE.size}). Public domain. Downloaded from{" "}
+              <a
+                href={DATA_SOURCE.page}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={link}
+              >
+                spc.noaa.gov/wcm
+              </a>
+              ; column guide{" "}
+              <a
+                href={DATA_SOURCE.guide}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={link}
+              >
+                here
+              </a>
+              . This page uses {data.meta.tornadoesUsed.f1.toLocaleString()}{" "}
+              (E)F1+ tornadoes from it, 1954–2024.
+            </p>
+          </div>
+          <a href={DATA_SOURCE.url} className={btn} rel="noopener noreferrer">
+            <Download className="size-4" /> Download CSV
+          </a>
+        </div>
+
+        <div className={row}>
+          <div className="max-w-xl">
+            <h3 className="font-medium text-[var(--color-foreground)]">
+              2. Processing notebook (Python)
+            </h3>
+            <p className="mt-1 text-[var(--color-muted-foreground)]">
+              Reads the NOAA file, counts tornadoes in 2.5° boxes, runs the
+              statistics and draws the figures. In Google Colab: open it, then
+              Runtime → Run all. It fetches the data itself.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={NOTEBOOK.colab}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={btn}
+            >
+              <ExternalLink className="size-4" /> Open in Colab
+            </a>
+            <a href={NOTEBOOK.path} download className={btn}>
+              <Download className="size-4" /> .ipynb
+            </a>
+          </div>
+        </div>
+
+        <div className={row}>
+          <div className="max-w-xl">
+            <h3 className="font-medium text-[var(--color-foreground)]">
+              3. Reports
+            </h3>
+            <p className="mt-1 text-[var(--color-muted-foreground)]">
+              Results report: what the map shows for your current choices.
+              Method report: every step, where we differ from the paper, and how
+              to reproduce it. Map numbers: the values on the map as a small
+              CSV.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onResults}
+              disabled={!resultsReady || busy !== null}
+              className={btn}
+            >
+              {busy === "results" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <FileDown className="size-4" />
+              )}
+              {resultsReady ? "Results (PDF)" : "Preparing…"}
+            </button>
+            <button
+              type="button"
+              onClick={onMethod}
+              disabled={busy !== null}
+              className={btn}
+            >
+              {busy === "method" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <BookOpen className="size-4" />
+              )}
+              Method (PDF)
+            </button>
+            <button type="button" onClick={onMapCsv} className={btn}>
+              <Table2 className="size-4" /> Map numbers
+            </button>
+          </div>
         </div>
       </div>
 
-      <details className="mt-4 border-t border-[var(--color-border)] pt-3">
+      <details className="mt-2 border-t border-[var(--color-border)] pt-3">
         <summary className="cursor-pointer text-sm font-medium text-[var(--color-foreground)]">
           Credits, licences and references
         </summary>
@@ -444,6 +552,7 @@ export function MethodPanel({
     </Panel>
   );
 }
+
 // ───────────────────────────────────────────────────── east vs west (details)
 
 export function EastWestPanel({
@@ -466,7 +575,7 @@ export function EastWestPanel({
       <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">
         {unit} per year · east {boxShort(data, ge)} · west {boxShort(data, gw)}
       </p>
-      <table className="w-full font-mono text-xs tabular-nums">
+      <table className="w-full text-xs tabular-nums">
         <thead className="text-left font-sans text-[var(--color-muted-foreground)]">
           <tr className="border-b border-[var(--color-border)]">
             <th className="py-1.5 pr-3 font-medium">Period</th>
@@ -523,7 +632,7 @@ export function SeasonalPanel({
             <th className="font-medium">Real shift?</th>
           </tr>
         </thead>
-        <tbody className="font-mono tabular-nums">
+        <tbody className="tabular-nums">
           {rows.map((r) => {
             const fs = sigByTag?.[r.season];
             return (
@@ -573,7 +682,7 @@ export function GridTable({
   const { lat0, lon0, d } = data.meta.grid;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full font-mono text-[11px] tabular-nums">
+      <table className="w-full text-[11px] tabular-nums">
         <caption className="mb-2 text-left font-sans text-xs text-[var(--color-muted-foreground)]">
           {unit} per year, by 2.5° box
         </caption>

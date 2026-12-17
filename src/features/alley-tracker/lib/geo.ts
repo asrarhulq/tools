@@ -5,7 +5,7 @@
  * map and the vector map in the PDF report.
  */
 
-export const FRAME = { w: -106, e: -79, s: 29, n: 51 } as const;
+export const FRAME = { w: -107.5, e: -79, s: 29.1, n: 50.6 } as const;
 const KX = Math.cos((40 * Math.PI) / 180);
 
 export const MAP_W = 1000;

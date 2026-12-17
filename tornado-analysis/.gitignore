@@ -6,3 +6,4 @@ __pycache__/
 # Re-fetch data from https://www.spc.noaa.gov/wcm/ and us-atlas@3.0.1 (see CLAUDE.md).
 agee_2016.pdf
 data/
+submission/

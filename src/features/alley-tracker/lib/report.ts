@@ -79,6 +79,14 @@ export async function generateReport(inp: ReportInput): Promise<void> {
     ],
   ])
     k.lead(h!, s!, 10.5, 2.5);
+  k.heading("How to read this report", 2);
+  for (const b of [
+    "Map (Figure 1): the study area is cut into 2.5° squares (about 250 km across). Red squares had more tornadoes a year in the later period, blue squares fewer. A dot means the change is bigger than chance would give (95% confidence). Solid frame: biggest rise; dashed frame: biggest drop; star: West Lafayette.",
+    "Bar chart (Figure 2): one bar per year; blue = first period, orange = second, grey = neither. Each black line is that period's yearly average.",
+    "Paper check (Section 2): each number printed by Agee et al. (2016) next to the same number from our code; the last column is how far apart they are.",
+    "(E)F1+ = tornadoes rated 1 or higher on the (Enhanced) Fujita scale; (E)F2+ = significant tornadoes. A tornado day is a day with at least one tornado in a square.",
+  ])
+    k.bullet(b, 9.5);
   k.para(
     "How every number was computed is set out in the separate method report (download it from the tool).",
     9.5,
@@ -94,7 +102,7 @@ export async function generateReport(inp: ReportInput): Promise<void> {
   const mapW = TW * 0.78,
     mapH = (mapW * MAP_H) / MAP_W;
   drawMap(doc, data, sel, g.diff, sig ?? null, (W - mapW) / 2, k.y, mapW);
-  k.y += mapH + 3;
+  k.y += mapH + 6;
   drawDivLegend(doc, (W - 80) / 2, k.y, 80, Math.max(...g.diff.map(Math.abs)));
   k.y += 9;
   k.caption(
@@ -225,23 +233,49 @@ function drawMap(
       );
       doc.rect(ax + 0.15, ay + 0.15, bx - ax - 0.3, by - ay - 0.3, "F");
       if (sig?.local[iy * NX + ix]) {
+        // one dot per significant box, as on the page
         doc.setFillColor(20, 20, 20);
-        for (let i = 1; i < 4; i++)
-          for (let j = 1; j < 4; j++)
-            doc.circle(
-              ax + ((bx - ax) * i) / 4,
-              ay + ((by - ay) * j) / 4,
-              0.32,
-              "F",
-            );
+        doc.setDrawColor(255, 255, 255);
+        doc.setLineWidth(0.2);
+        doc.circle((ax + bx) / 2, (ay + by) / 2, 0.75, "FD");
       }
     }
-  doc.setDrawColor(60, 60, 60);
-  doc.setLineWidth(0.18);
+  doc.setDrawColor(110, 110, 110);
+  doc.setLineWidth(0.15);
+  // state outlines, clipped to the grid (Liang–Barsky on lon/lat)
+  const W0 = lon0,
+    E0 = lon0 + d * NX,
+    S0 = lat0,
+    N0 = lat0 + d * NY;
+  const clip = (x0: number, y0: number, x1: number, y1: number) => {
+    let t0 = 0,
+      t1 = 1;
+    const dx = x1 - x0,
+      dy = y1 - y0;
+    for (const [p, q] of [
+      [-dx, x0 - W0],
+      [dx, E0 - x0],
+      [-dy, y0 - S0],
+      [dy, N0 - y0],
+    ] as const) {
+      if (p === 0) {
+        if (q < 0) return null;
+      } else {
+        const r = q / p;
+        if (p < 0) t0 = Math.max(t0, r);
+        else t1 = Math.min(t1, r);
+      }
+    }
+    return t0 > t1
+      ? null
+      : [x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy];
+  };
   for (const l of data.outline) {
     for (let i = 2; i < l.length; i += 2) {
-      const [ax, ay] = P(l[i - 2]!, l[i - 1]!);
-      const [bx, by] = P(l[i]!, l[i + 1]!);
+      const c = clip(l[i - 2]!, l[i - 1]!, l[i]!, l[i + 1]!);
+      if (!c) continue;
+      const [ax, ay] = P(c[0]!, c[1]!);
+      const [bx, by] = P(c[2]!, c[3]!);
       doc.line(ax, ay, bx, by);
     }
   }
@@ -298,7 +332,7 @@ function drawMap(
     const [px, py] = P(-105, lat);
     doc.text(`${lat}°N`, px - 1, py + 1, { align: "right" });
   }
-  for (const lon of [-105, -95, -85]) {
+  for (const lon of [-100, -95, -90, -85, -80]) {
     const [px, py] = P(lon, 30);
     doc.text(`${-lon}°W`, px, py + 3.5, { align: "center" });
   }

@@ -96,16 +96,6 @@ export function GridMap({
         role="img"
         aria-label="Map of the 2.5 degree tornado grid"
       >
-        <defs>
-          <pattern
-            id="at-dots"
-            width="9"
-            height="9"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="4.5" cy="4.5" r="1.6" fill={ink} opacity="0.75" />
-          </pattern>
-        </defs>
         {Array.from({ length: NY }, (_, iy) =>
           Array.from({ length: NX }, (_, ix) => {
             const r = cell(iy, ix);
@@ -134,12 +124,14 @@ export function GridMap({
                   onClick={() => onSelectBox([iy, ix])}
                 />
                 {sig?.local[iy * NX + ix] ? (
-                  <rect
-                    x={r.x + 1}
-                    y={r.y + 1}
-                    width={r.w - 2}
-                    height={r.h - 2}
-                    fill="url(#at-dots)"
+                  <circle
+                    cx={r.x + r.w / 2}
+                    cy={r.y + r.h / 2}
+                    r={5.5}
+                    fill={ink}
+                    fillOpacity={0.8}
+                    stroke={dark ? "#1b1b19" : "#ffffff"}
+                    strokeWidth={1.5}
                     pointerEvents="none"
                   />
                 ) : null}
@@ -147,12 +139,21 @@ export function GridMap({
             );
           }),
         )}
+        <clipPath id="at-grid-clip">
+          <rect
+            x={g0.x}
+            y={g0.y}
+            width={g1.x + g1.w - g0.x}
+            height={g1.y + g1.h - g0.y}
+          />
+        </clipPath>
         <path
+          clipPath="url(#at-grid-clip)"
           d={outline}
           fill="none"
           stroke={ink}
-          strokeOpacity={0.55}
-          strokeWidth={1.1}
+          strokeOpacity={0.3}
+          strokeWidth={1.2}
           strokeLinejoin="round"
           pointerEvents="none"
         />
@@ -196,28 +197,26 @@ export function GridMap({
           return (
             <text
               key={lat}
-              x={g0.x - 8}
+              x={g0.x - 10}
               y={y + 4}
               textAnchor="end"
-              fontSize="13"
+              fontSize="20"
               fill={muted}
-              className="font-mono"
             >
               {lat}°N
             </text>
           );
         })}
-        {[-105, -100, -95, -90, -85, -80].map((lon) => {
+        {[-100, -95, -90, -85, -80].map((lon) => {
           const [x] = project(lon, 30);
           return (
             <text
               key={lon}
               x={x}
-              y={g1.y + g1.h + 18}
+              y={g1.y + g1.h + 26}
               textAnchor="middle"
-              fontSize="13"
+              fontSize="20"
               fill={muted}
-              className="font-mono"
             >
               {-lon}°W
             </text>
@@ -281,7 +280,7 @@ function Tooltip({
       <div className="mb-1.5 font-medium text-[var(--color-foreground)]">
         {boxLabel(data, b)}
       </div>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 font-mono text-[var(--color-muted-foreground)] tabular-nums">
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-[var(--color-muted-foreground)] tabular-nums">
         <dt>Period A</dt>
         <dd className="text-right text-[var(--color-foreground)]">
           {fmt(gA[c]!)}
@@ -325,38 +324,27 @@ function Legend({
       : sequential(t * max, max, dark);
   });
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-[var(--color-muted-foreground)]">
+    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--color-muted-foreground)]">
       <div className="flex items-center gap-2">
-        <span className="font-mono tabular-nums">
+        <span className="tabular-nums">
           {view === "diff" ? signed(-max, 1) : "0"}
         </span>
         <span
-          className="h-2.5 w-40 rounded-sm"
+          className="h-2 w-36 rounded-full"
           style={{ background: `linear-gradient(90deg, ${stops.join(",")})` }}
         />
-        <span className="font-mono tabular-nums">
+        <span className="tabular-nums">
           {view === "diff" ? signed(max, 1) : fmt(max, 1)}
         </span>
         <span>{view === "diff" ? "change per year" : "per year"}</span>
       </div>
       {hasSig ? (
         <span className="flex items-center gap-1.5">
-          <svg width="14" height="14" aria-hidden>
-            <rect
-              width="14"
-              height="14"
-              rx="2"
-              fill={dark ? "#383835" : "#f0efec"}
-            />
-            <circle cx="4" cy="4" r="1.4" fill={dark ? "#f0efec" : "#0b0b0b"} />
-            <circle
-              cx="10"
-              cy="10"
-              r="1.4"
-              fill={dark ? "#f0efec" : "#0b0b0b"}
-            />
-          </svg>
-          significant
+          <span
+            aria-hidden
+            className="inline-block size-2 rounded-full bg-[var(--color-foreground)] opacity-80"
+          />
+          significant change
         </span>
       ) : null}
       <span className="flex items-center gap-1.5">

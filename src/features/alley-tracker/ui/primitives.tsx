@@ -10,12 +10,15 @@ import { cn } from "@/lib/utils";
 
 export function Panel({
   title,
+  step,
   action,
   children,
   className,
   id,
 }: {
   title?: string;
+  /** shows a numbered badge before the title (the page's three steps) */
+  step?: number;
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -25,13 +28,24 @@ export function Panel({
     <section
       id={id}
       className={cn(
-        "rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4",
+        "rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5",
         className,
       )}
     >
       {title || action ? (
-        <header className="mb-3 flex items-center justify-between gap-2">
-          {title ? <h2 className="microlabel">{title}</h2> : <span />}
+        <header className="mb-4 flex items-center justify-between gap-3">
+          {title ? (
+            <h2 className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-[var(--color-foreground)]">
+              {step ? (
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-semibold text-[var(--color-primary-foreground)]">
+                  {step}
+                </span>
+              ) : null}
+              {title}
+            </h2>
+          ) : (
+            <span />
+          )}
           {action}
         </header>
       ) : null}
@@ -90,7 +104,9 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="microlabel">{label}</span>
+      <span className="text-xs font-medium text-[var(--color-muted-foreground)]">
+        {label}
+      </span>
       {children}
       {hint ? (
         <span className="text-[11px] text-[var(--color-muted-foreground)]">
@@ -113,11 +129,11 @@ export function Stat({
   return (
     <div className="min-w-0">
       <div className="microlabel mb-1">{label}</div>
-      <div className="font-mono text-lg leading-tight text-[var(--color-foreground)] tabular-nums">
+      <div className="text-lg leading-tight text-[var(--color-foreground)] tabular-nums">
         {value}
       </div>
       {sub ? (
-        <div className="mt-0.5 font-mono text-[11px] text-[var(--color-muted-foreground)] tabular-nums">
+        <div className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)] tabular-nums">
           {sub}
         </div>
       ) : null}
@@ -216,4 +232,25 @@ export function fmtP(p: number) {
 }
 export function signed(v: number, d = 2) {
   return (v > 0 ? "+" : "") + fmt(v, d);
+}
+
+/** Small "?" that opens the reading guide at the matching section. */
+export function HelpButton({
+  onClick,
+  label,
+}: {
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="inline-flex size-6 items-center justify-center rounded-full border border-[var(--color-border)] text-xs font-semibold text-[var(--color-muted-foreground)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+    >
+      ?
+    </button>
+  );
 }

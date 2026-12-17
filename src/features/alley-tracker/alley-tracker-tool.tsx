@@ -2,11 +2,10 @@
 
 import { useCallback, useState } from "react";
 import {
-  BookOpen,
-  Download,
-  FileDown,
-  Loader2,
+  CircleHelp,
+  Database,
   RotateCcw,
+  SlidersHorizontal,
   Table2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,16 +28,24 @@ import { GridMap } from "./ui/grid-map";
 import { SeriesChart } from "./ui/series-chart";
 import {
   AfterPanel,
+  DataFilesPanel,
   EastWestPanel,
   GridTable,
   KeyFindings,
-  MethodPanel,
   PeriodStats,
   SeasonalPanel,
   ValidationPanel,
   Verdict,
 } from "./ui/panels";
-import { Field, Panel, Segmented, YearRangeSlider } from "./ui/primitives";
+import {
+  Field,
+  HelpButton,
+  Panel,
+  Segmented,
+  YearRangeSlider,
+} from "./ui/primitives";
+import { ShiftHero } from "./ui/shift-hero";
+import { ReadingGuide, type GuideSection } from "./ui/reading-guide";
 
 /**
  * Tornado Activity Shift Analysis, 1954–2024 — redoes the analysis of Agee et al.
@@ -69,6 +76,13 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
   const { data, error } = useAlleyData();
   const [sel, setSel] = useState<Selection>(DEFAULT);
   const [showTable, setShowTable] = useState(false);
+  const [more, setMore] = useState(false);
+  const [guide, setGuide] = useState<{
+    open: boolean;
+    section: GuideSection;
+  }>({ open: false, section: "start" });
+  const help = (section: GuideSection) => () =>
+    setGuide({ open: true, section });
   const [busy, setBusy] = useState<"results" | "method" | null>(null);
   const dark = useIsDark();
   const an = useAnalysis(data, sel);
@@ -150,79 +164,60 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
   const ready =
     data && an.grid && an.ring && an.box && an.eastWest && an.seasonal;
 
+  const preset = PRESETS.findIndex(
+    (p) =>
+      sel.a[0] === p.a[0] &&
+      sel.a[1] === p.a[1] &&
+      sel.b[0] === p.b[0] &&
+      sel.b[1] === p.b[1],
+  );
+  const compareValue = preset < 0 ? "" : String(preset);
+
+  const ghostBtn =
+    "inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-3.5 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50";
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <JsonLd data={softwareApplicationSchema(tool)} />
 
-      {/* ── Title + credit ───────────────────────────────────── */}
-      <header className="rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="flex flex-col gap-2.5">
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--color-foreground)] sm:text-3xl">
-              {PROJECT.title}
-            </h1>
-            <p className="text-sm text-[var(--color-muted-foreground)]">
-              {PROJECT.subtitle}
-            </p>
-            <p className="text-xs text-[var(--color-foreground)]">
-              <span className="font-medium">{PROJECT.author}</span> ·{" "}
-              {PROJECT.courseLine}, {PROJECT.university} · Instructor:{" "}
+      {/* ── Title, author, downloads, credit ─────────────────── */}
+      <header className="flex flex-col gap-4 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--color-foreground)] sm:text-3xl">
+            {PROJECT.title}
+          </h1>
+          <p className="text-[15px] text-[var(--color-muted-foreground)]">
+            {PROJECT.subtitle}
+          </p>
+          <p className="text-sm text-[var(--color-foreground)]">
+            <span className="font-medium">{PROJECT.author}</span>
+            <span className="text-[var(--color-muted-foreground)]">
+              {" "}
+              · {PROJECT.courseLine}, {PROJECT.university} ·{" "}
               {PROJECT.instructor}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:flex-col">
-            <button
-              type="button"
-              onClick={download}
-              disabled={!data || fs.status !== "done" || busy !== null}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-primary-foreground)] transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {busy === "results" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <FileDown className="size-4" />
-              )}
-              {fs.status !== "done" ? "Preparing…" : "Results report (PDF)"}
-            </button>
-            <button
-              type="button"
-              onClick={downloadMethod}
-              disabled={!data || busy !== null}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50"
-            >
-              {busy === "method" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <BookOpen className="size-4" />
-              )}
-              Method report (PDF)
-            </button>
-            <button
-              type="button"
-              onClick={downloadCsv}
-              disabled={!data}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50"
-            >
-              <Download className="size-4" /> Map data (CSV)
-            </button>
-          </div>
+            </span>
+          </p>
         </div>
-        <div className="mt-4 rounded-lg border-l-2 border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-xs text-[var(--color-foreground)]">
-          <span className="mr-1.5 font-medium">Based on</span>
-          {PAPER_CREDIT.authors} (2016),{" "}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={help("start")} className={ghostBtn}>
+            <CircleHelp className="size-4" /> How to read
+          </button>
+          <a href="#data-files" className={ghostBtn}>
+            <Database className="size-4" /> Data & files
+          </a>
+        </div>
+        <p className="border-t border-[var(--color-border)] pt-3 text-xs leading-relaxed text-[var(--color-muted-foreground)]">
+          Based on {PAPER_CREDIT.authors} (2016),{" "}
           <a
             href={PAPER_CREDIT.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="italic underline decoration-[var(--color-border)] underline-offset-2 hover:decoration-current"
+            className="text-[var(--color-foreground)] italic underline decoration-[var(--color-border)] underline-offset-2 hover:decoration-current"
           >
             {PAPER_CREDIT.title}
           </a>
-          , {PAPER_CREDIT.journal}.{" "}
-          <span className="text-[var(--color-muted-foreground)]">
-            {PAPER_CREDIT.note}
-          </span>
-        </div>
+          , {PAPER_CREDIT.journal}. {PAPER_CREDIT.note}
+        </p>
       </header>
 
       {error ? <Panel>Could not load the dataset: {error}</Panel> : null}
@@ -230,11 +225,19 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
         <div className="h-[520px] animate-pulse rounded-[var(--radius)] bg-[var(--color-surface-2)]" />
       ) : (
         <>
+          {/* client-only (rendered after the data loads), so its theme colours never mismatch the server HTML */}
+          <ReadingGuide
+            open={guide.open}
+            section={guide.section}
+            dark={dark}
+            onClose={() => setGuide((g) => ({ ...g, open: false }))}
+          />
+          <ShiftHero data={data!} dark={dark} onHelp={help("map")} />
           <KeyFindings data={data!} />
 
-          {/* ── Step 1: our analysis ────────────────────────────── */}
+          {/* ── Explore ─────────────────────────────────────────── */}
           <Panel
-            title="Step 1 · Explore the map"
+            title="Explore the map"
             action={
               <button
                 type="button"
@@ -245,120 +248,55 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
               </button>
             }
           >
-            <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
-              <div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <Verdict sig={sig} running={fs.status !== "done"} />
-                  <div className="flex items-center gap-2">
-                    <Segmented<Selection["view"]>
-                      label="Map view"
-                      value={sel.view}
-                      onChange={(v) => set("view", v)}
-                      options={[
-                        { value: "a", label: "A" },
-                        { value: "b", label: "B" },
-                        { value: "diff", label: "Change" },
-                      ]}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowTable((t) => !t)}
-                      aria-pressed={showTable}
-                      title="Show as a table"
-                      className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
-                    >
-                      <Table2 className="size-3.5" />
-                    </button>
-                  </div>
-                </div>
-                {showTable ? (
-                  <GridTable
-                    data={data}
-                    values={
-                      sel.view === "a"
-                        ? an.grid!.gA
-                        : sel.view === "b"
-                          ? an.grid!.gB
-                          : an.grid!.diff
-                    }
-                    unit={sel.view === "diff" ? `Change in ${unit}` : unit}
-                  />
-                ) : (
-                  <GridMap
-                    data={data}
-                    sel={sel}
-                    gA={an.grid!.gA}
-                    gB={an.grid!.gB}
-                    diff={an.grid!.diff}
-                    ext={an.grid!.ext}
-                    sig={sig}
-                    dark={dark}
-                    unit={unit}
-                    onSelectBox={(b: BoxIdx) => set("box", b)}
-                  />
-                )}
-              </div>
-
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESETS.map((p) => {
-                    const on =
-                      sel.a[0] === p.a[0] &&
-                      sel.a[1] === p.a[1] &&
-                      sel.b[0] === p.b[0] &&
-                      sel.b[1] === p.b[1];
-                    return (
-                      <button
-                        key={p.label}
-                        type="button"
-                        onClick={() =>
-                          setSel((s) => ({ ...s, a: p.a, b: p.b }))
-                        }
-                        className={`rounded-full border px-2.5 py-1 text-xs ${on ? "border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-foreground)]" : "border-[var(--color-border)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"}`}
-                      >
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <Field label={`A · ${rangeLabel(sel.a, sel.exclude2024)}`}>
-                  <YearRangeSlider
-                    label="Period A"
-                    value={sel.a}
-                    min={data!.meta.years[0]}
-                    max={data!.meta.years[1]}
-                    color={col.a}
-                    onChange={(v) => set("a", v)}
-                  />
-                </Field>
-                <Field label={`B · ${rangeLabel(sel.b, sel.exclude2024)}`}>
-                  <YearRangeSlider
-                    label="Period B"
-                    value={sel.b}
-                    min={data!.meta.years[0]}
-                    max={data!.meta.years[1]}
-                    color={col.b}
-                    onChange={(v) => set("b", v)}
-                  />
-                </Field>
-                <Field label="Count">
-                  <Segmented
-                    label="What to count"
-                    value={`${sel.rating}${sel.measure}`}
-                    onChange={(v) =>
-                      setSel((s) => ({
-                        ...s,
-                        rating: v.slice(0, 2) as Selection["rating"],
-                        measure: v[2] as Selection["measure"],
-                      }))
-                    }
-                    options={[
-                      { value: "f1c", label: "(E)F1+" },
-                      { value: "f2c", label: "(E)F2+" },
-                      { value: "f1d", label: "Tornado days" },
-                    ]}
-                  />
-                </Field>
+            {/* toolbar: the two choices most people need; the rest under "More options" */}
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+              <Field label="Compare">
+                <Segmented
+                  label="Periods to compare"
+                  value={compareValue}
+                  onChange={(v) => {
+                    const p = PRESETS[+v]!;
+                    setSel((s) => ({ ...s, a: p.a, b: p.b }));
+                  }}
+                  options={PRESETS.map((p, i) => ({
+                    value: String(i),
+                    label: p.label,
+                  }))}
+                />
+              </Field>
+              <Field label="Count">
+                <Segmented
+                  label="What to count"
+                  value={`${sel.rating}${sel.measure}`}
+                  onChange={(v) =>
+                    setSel((s) => ({
+                      ...s,
+                      rating: v.slice(0, 2) as Selection["rating"],
+                      measure: v[2] as Selection["measure"],
+                    }))
+                  }
+                  options={[
+                    { value: "f1c", label: "(E)F1+" },
+                    { value: "f2c", label: "(E)F2+" },
+                    { value: "f1d", label: "Tornado days" },
+                  ]}
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={() => setMore((m) => !m)}
+                aria-expanded={more}
+                className="inline-flex items-center gap-1 pb-1 text-xs font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+              >
+                <SlidersHorizontal className="size-3.5" />
+                {more ? "Fewer options" : "More options"}
+                {sel.season !== "ALL" || preset < 0 || sel.exclude2024
+                  ? " ·  in use"
+                  : ""}
+              </button>
+            </div>
+            {more && (
+              <div className="mt-4 grid gap-4 rounded-lg bg-[var(--color-surface-2)] p-4 sm:grid-cols-2">
                 <Field label="Season">
                   <Segmented<SeasonFilter>
                     label="Season"
@@ -373,86 +311,183 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
                     ]}
                   />
                 </Field>
-                <label className="inline-flex items-center gap-2 text-xs text-[var(--color-foreground)]">
+                <label className="inline-flex items-center gap-2 self-end text-sm text-[var(--color-foreground)]">
                   <input
                     type="checkbox"
                     checked={sel.exclude2024}
                     onChange={(e) => set("exclude2024", e.target.checked)}
                     className="size-3.5 accent-[var(--color-primary)]"
                   />
-                  Leave out 2024 (record year)
+                  Leave out 2024 (a record year)
                 </label>
-                <div className="mt-1 border-t border-[var(--color-border)] pt-3">
-                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm font-medium text-[var(--color-foreground)]">
-                      Box {boxShort(data!, sel.box)}
-                    </span>
-                    <span className="text-xs text-[var(--color-muted-foreground)]">
-                      Click the map to pick another box
-                    </span>
+                <Field
+                  label={`Period A (your own years) · ${rangeLabel(sel.a, sel.exclude2024)}`}
+                >
+                  <YearRangeSlider
+                    label="Period A"
+                    value={sel.a}
+                    min={data!.meta.years[0]}
+                    max={data!.meta.years[1]}
+                    color={col.a}
+                    onChange={(v) => set("a", v)}
+                  />
+                </Field>
+                <Field
+                  label={`Period B (your own years) · ${rangeLabel(sel.b, sel.exclude2024)}`}
+                >
+                  <YearRangeSlider
+                    label="Period B"
+                    value={sel.b}
+                    min={data!.meta.years[0]}
+                    max={data!.meta.years[1]}
+                    color={col.b}
+                    onChange={(v) => set("b", v)}
+                  />
+                </Field>
+              </div>
+            )}
+
+            <div className="mt-5 grid gap-6 border-t border-[var(--color-border)] pt-5 xl:grid-cols-[1.3fr_1fr]">
+              {/* map */}
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <Verdict sig={sig} running={fs.status !== "done"} />
+                  <div className="flex items-center gap-2">
+                    <HelpButton
+                      onClick={help("map")}
+                      label="How to read the map"
+                    />
+                    <Segmented<Selection["view"]>
+                      label="Map view"
+                      value={sel.view}
+                      onChange={(v) => set("view", v)}
+                      options={[
+                        { value: "diff", label: "Change" },
+                        { value: "a", label: "Period A" },
+                        { value: "b", label: "Period B" },
+                      ]}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowTable((t) => !t)}
+                      aria-pressed={showTable}
+                      title={showTable ? "Show as a map" : "Show as a table"}
+                      className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+                    >
+                      <Table2 className="size-3.5" />
+                    </button>
                   </div>
-                  <PeriodStats s={an.box!} sel={sel} dark={dark} />
-                  <div className="mt-2">
+                </div>
+                {showTable ? (
+                  <GridTable
+                    data={data!}
+                    values={
+                      sel.view === "a"
+                        ? an.grid!.gA
+                        : sel.view === "b"
+                          ? an.grid!.gB
+                          : an.grid!.diff
+                    }
+                    unit={sel.view === "diff" ? `Change in ${unit}` : unit}
+                  />
+                ) : (
+                  <GridMap
+                    data={data!}
+                    sel={sel}
+                    gA={an.grid!.gA}
+                    gB={an.grid!.gB}
+                    diff={an.grid!.diff}
+                    ext={an.grid!.ext}
+                    sig={sig}
+                    dark={dark}
+                    unit={unit}
+                    onSelectBox={(b: BoxIdx) => set("box", b)}
+                  />
+                )}
+              </div>
+
+              {/* selected box */}
+              <div className="flex flex-col gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      Selected box · click the map to change
+                    </p>
+                    <HelpButton
+                      onClick={help("chart")}
+                      label="How to read the bar chart"
+                    />
+                  </div>
+                  <h3 className="mt-0.5 text-base font-semibold text-[var(--color-foreground)]">
+                    {boxShort(data!, sel.box)}
+                  </h3>
+                </div>
+                <PeriodStats s={an.box!} sel={sel} dark={dark} />
+                <SeriesChart
+                  s={an.box!}
+                  dark={dark}
+                  unit={unit}
+                  exclude2024={sel.exclude2024}
+                />
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  {`${unit} per year. Lines show each period’s average.`}
+                </p>
+              </div>
+            </div>
+          </Panel>
+
+          <DataFilesPanel
+            data={data!}
+            busy={busy}
+            resultsReady={fs.status === "done"}
+            onResults={download}
+            onMethod={downloadMethod}
+            onMapCsv={downloadCsv}
+          />
+
+          {/* ── Everything else, collapsed ───────────────────────── */}
+          <details className="group rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+            <summary className="cursor-pointer text-[15px] font-semibold text-[var(--color-foreground)] select-none">
+              More detail: paper check, after 2013, near Purdue, more statistics
+            </summary>
+            <div className="mt-4 grid items-start gap-5 xl:grid-cols-2">
+              <ValidationPanel data={data!} onHelp={help("check")} />
+              <div className="flex flex-col gap-5">
+                <AfterPanel data={data!} />
+                <Panel
+                  title="Near Purdue"
+                  action={
+                    <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
+                      <span className="w-14 text-right text-[var(--color-foreground)] tabular-nums">
+                        {sel.radiusKm} km
+                      </span>
+                      <input
+                        type="range"
+                        min={100}
+                        max={500}
+                        step={25}
+                        value={sel.radiusKm}
+                        onChange={(e) => set("radiusKm", +e.target.value)}
+                        aria-label="Radius around West Lafayette in km"
+                        className="w-28 accent-[var(--color-primary)]"
+                      />
+                    </label>
+                  }
+                >
+                  <p className="mb-3 text-sm text-[var(--color-muted-foreground)]">
+                    {unit} passing within {sel.radiusKm} km of West Lafayette.
+                  </p>
+                  <PeriodStats s={an.ring!} sel={sel} dark={dark} />
+                  <div className="mt-3">
                     <SeriesChart
-                      s={an.box!}
+                      s={an.ring!}
                       dark={dark}
                       unit={unit}
                       exclude2024={sel.exclude2024}
                     />
                   </div>
-                </div>
+                </Panel>
               </div>
-            </div>
-          </Panel>
-
-          {/* ── Steps 2 and 3 ──────────────────────────────────── */}
-          <div className="grid items-start gap-4 xl:grid-cols-2">
-            <ValidationPanel data={data!} />
-            <AfterPanel data={data!} />
-          </div>
-
-          {/* ── Near Purdue ──────────────────────────────────── */}
-          <Panel
-            title="Near Purdue"
-            action={
-              <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-                within{" "}
-                <span className="w-12 text-right font-mono text-[var(--color-foreground)]">
-                  {sel.radiusKm} km
-                </span>
-                <input
-                  type="range"
-                  min={100}
-                  max={500}
-                  step={25}
-                  value={sel.radiusKm}
-                  onChange={(e) => set("radiusKm", +e.target.value)}
-                  aria-label="Radius around West Lafayette in km"
-                  className="w-32 accent-[var(--color-primary)]"
-                />
-              </label>
-            }
-          >
-            <p className="mb-2 text-sm text-[var(--color-muted-foreground)]">
-              {unit} passing within {sel.radiusKm} km of West Lafayette.
-            </p>
-            <PeriodStats s={an.ring!} sel={sel} dark={dark} />
-            <div className="mx-auto mt-3 max-w-3xl">
-              <SeriesChart
-                s={an.ring!}
-                dark={dark}
-                unit={unit}
-                exclude2024={sel.exclude2024}
-              />
-            </div>
-          </Panel>
-
-          {/* ── Details, collapsed ─────────────────────────────── */}
-          <details className="group rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-            <summary className="microlabel cursor-pointer select-none">
-              More statistics
-            </summary>
-            <div className="mt-4 grid gap-4 xl:grid-cols-2">
               <EastWestPanel
                 data={data!}
                 ge={an.eastWest!.ge}
@@ -470,12 +505,6 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
               />
             </div>
           </details>
-
-          <MethodPanel
-            data={data!}
-            onMethodReport={downloadMethod}
-            busy={busy === "method"}
-          />
         </>
       )}
     </div>

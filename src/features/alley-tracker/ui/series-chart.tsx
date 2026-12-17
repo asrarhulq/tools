@@ -27,7 +27,7 @@ export function SeriesChart({
     L = 40,
     R = 10,
     T = 12,
-    B = 26;
+    B = 32;
   const n = s.years.length;
   const yMax = Math.max(1, ...s.values) * 1.08;
   const bw = (W - L - R) / n;
@@ -92,9 +92,8 @@ export function SeriesChart({
               x={L - 6}
               y={y(t) + 4}
               textAnchor="end"
-              fontSize="11"
+              fontSize="17"
               fill={muted}
-              className="font-mono"
             >
               {t}
             </text>
@@ -130,9 +129,8 @@ export function SeriesChart({
               x={x(i) + bw / 2}
               y={H - 8}
               textAnchor="middle"
-              fontSize="11"
+              fontSize="17"
               fill={muted}
-              className="font-mono"
             >
               {yr}
             </text>
@@ -153,7 +151,7 @@ export function SeriesChart({
       </svg>
       {hover !== null ? (
         <div
-          className="pointer-events-none absolute top-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 font-mono text-[11px] tabular-nums shadow"
+          className="pointer-events-none absolute top-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[11px] tabular-nums shadow"
           style={{
             left: `${((x(hover) + bw / 2) / W) * 100}%`,
             transform: "translateX(-50%)",

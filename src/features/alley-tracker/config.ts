@@ -31,17 +31,37 @@ export const PAPER_CREDIT = {
   note: "Method, grid, periods and statistical tests are theirs; the code and the post-2013 extension are this project's.",
 } as const;
 
+/** The raw data file, linked at its source (NOAA allows direct download, CORS *). */
+export const DATA_SOURCE = {
+  file: "1950-2024_all_tornadoes.csv",
+  size: "8.2 MB, 73,271 rows",
+  url: "https://www.spc.noaa.gov/wcm/data/1950-2024_all_tornadoes.csv",
+  page: "https://www.spc.noaa.gov/wcm/",
+  guide:
+    "https://www.spc.noaa.gov/wcm/data/SPC_severe_database_description.pdf",
+} as const;
+
+/**
+ * The processing notebook (built by tornado-analysis/scripts/build_notebook.py),
+ * served from public/downloads and opened in Colab straight from GitHub.
+ */
+export const NOTEBOOK = {
+  path: "/downloads/tornado-shift-processing.ipynb",
+  colab:
+    "https://colab.research.google.com/github/asrarhulq/tools/blob/main/public/downloads/tornado-shift-processing.ipynb",
+} as const;
+
 export const REFERENCES: readonly string[] = [
   "Agee, E., J. Larson, S. Childs, and A. Marmo, 2016: Spatial redistribution of U.S. tornado activity between 1954 and 2013. J. Appl. Meteor. Climatol., 55, 1681–1697, doi:10.1175/JAMC-D-15-0342.1.",
   "Elmore, K. L., M. E. Baldwin, and D. M. Schultz, 2006: Field significance revisited: Spatial bias errors in forecasts as applied to the Eta Model. Mon. Wea. Rev., 134, 519–531, doi:10.1175/MWR3077.1.",
   "Livezey, R. E., and W. Y. Chen, 1983: Statistical field significance and its determination by Monte Carlo techniques. Mon. Wea. Rev., 111, 46–59.",
-  "NOAA/NWS Storm Prediction Center: Severe Weather Database, 1950–2024 all tornadoes (CSV). https://www.spc.noaa.gov/wcm/",
+  "NOAA/NWS Storm Prediction Center: Severe Weather Database, 1950–2024 all tornadoes (CSV). https://www.spc.noaa.gov/wcm/data/1950-2024_all_tornadoes.csv",
   "NOAA/NWS Storm Prediction Center: Severe Weather Database, 1950–2014 (CSV, as published in 2015; Internet Archive copy), used to check the data.",
   "U.S. Census Bureau cartographic boundaries (public domain), via us-atlas 3.0.1, Copyright 2013–2019 Michael Bostock, ISC License, for state outlines.",
 ];
 
 /**
- * How the paper check was done, in plain words. Shared by the page (Step 2)
+ * How the paper check was done, in plain words. Shared by the page (paper check)
  * and the PDF (Section 2) so the two never disagree. The figures quoted here
  * come from tornado-analysis/scripts/replicate.py (out/replication/).
  */
@@ -69,7 +89,7 @@ export const CREDITS: readonly { what: string; terms: string }[] = [
   {
     what: "NOAA/NWS Storm Prediction Center tornado database",
     terms:
-      "U.S. Government work, public domain. Only yearly totals are published here (per box and season, and by distance from West Lafayette), not the raw records.",
+      "U.S. Government work, public domain. The page itself uses yearly totals (per box and season, and by distance from West Lafayette); the raw file is linked at NOAA, not re-hosted.",
   },
   {
     what: "Internet Archive copy of the 2015 SPC file",
