@@ -252,7 +252,7 @@ export function ShiftHero({
       </div>
       <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
         Centre = average position of the box centres, weighted by each box’s
-        tornadoes per year (our addition, not a statistic from the paper). It
+        tornadoes per year (my addition, not a statistic from the paper). It
         only describes the 30–50°N, 80–105°W study area.
       </p>
     </section>

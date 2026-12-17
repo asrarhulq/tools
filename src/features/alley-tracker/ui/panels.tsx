@@ -155,7 +155,7 @@ export function KeyFindings({ data }: { data: AlleyData }) {
       </div>
       <div className={card}>
         <h2 className="font-semibold text-[var(--color-foreground)]">
-          Our numbers match the paper
+          My numbers match the paper
         </h2>
         <p className="text-3xl font-semibold text-[var(--color-foreground)] tabular-nums">
           {close}
@@ -248,15 +248,15 @@ export function ValidationPanel({
         <strong className="font-semibold">
           {close} of {rows.length}
         </strong>{" "}
-        numbers published by {PAPER_CREDIT.short} come out within 10% of ours.
-        Like the paper, we find the change across the map is real.
+        numbers published by {PAPER_CREDIT.short} come out within 10% of mine.
+        Like the paper, I find the change across the map is real.
       </p>
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-[var(--color-muted-foreground)]">
           <tr className="border-b border-[var(--color-border)]">
             <th className="py-1.5 pr-2 font-medium">Number</th>
             <th className="pr-3 text-right font-medium">Paper</th>
-            <th className="pr-3 text-right font-medium">Ours</th>
+            <th className="pr-3 text-right font-medium">Mine</th>
             <th className="w-8 text-center font-medium">Match</th>
           </tr>
         </thead>
@@ -488,7 +488,7 @@ export function DataFilesPanel({
             </h3>
             <p className="mt-1 text-[var(--color-muted-foreground)]">
               Results report: what the map shows for your current choices.
-              Method report: every step, where we differ from the paper, and how
+              Method report: every step, where I differ from the paper, and how
               to reproduce it. Map numbers: the values on the map as a small
               CSV.
             </p>

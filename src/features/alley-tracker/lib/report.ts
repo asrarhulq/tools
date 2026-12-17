@@ -67,7 +67,7 @@ export async function generateReport(inp: ReportInput): Promise<void> {
   for (const [h, s] of [
     [
       "1. Tornado Alley moved east.",
-      `Starting from the raw NOAA tornado record, our own code finds the shift the paper reports. In the central Tennessee box, (E)F1+ tornadoes went from ${f(ew.I.east, 1)} to ${f(ew.II.east, 1)} a year between 1954–83 and 1984–2013; in the southern Oklahoma box they fell from ${f(ew.I.west, 1)} to ${f(ew.II.west, 1)}.`,
+      `Starting from the raw NOAA tornado record, my own code finds the shift the paper reports. In the central Tennessee box, (E)F1+ tornadoes went from ${f(ew.I.east, 1)} to ${f(ew.II.east, 1)} a year between 1954–83 and 1984–2013; in the southern Oklahoma box they fell from ${f(ew.I.west, 1)} to ${f(ew.II.west, 1)}.`,
     ],
     [
       "2. It matches the paper.",
@@ -83,7 +83,7 @@ export async function generateReport(inp: ReportInput): Promise<void> {
   for (const b of [
     "Map (Figure 1): the study area is cut into 2.5° squares (about 250 km across). Red squares had more tornadoes a year in the later period, blue squares fewer. A dot means the change is bigger than chance would give (95% confidence). Solid frame: biggest rise; dashed frame: biggest drop; star: West Lafayette.",
     "Bar chart (Figure 2): one bar per year; blue = first period, orange = second, grey = neither. Each black line is that period's yearly average.",
-    "Paper check (Section 2): each number printed by Agee et al. (2016) next to the same number from our code; the last column is how far apart they are.",
+    "Paper check (Section 2): each number printed by Agee et al. (2016) next to the same number from my code; the last column is how far apart they are.",
     "(E)F1+ = tornadoes rated 1 or higher on the (Enhanced) Fujita scale; (E)F2+ = significant tornadoes. A tornado day is a day with at least one tornado in a square.",
   ])
     k.bullet(b, 9.5);
@@ -141,7 +141,7 @@ export async function generateReport(inp: ReportInput): Promise<void> {
   ])
     k.para(n, 9, "normal", 1.5);
   k.table(
-    ["Published number", "Paper", "Ours", "Diff."],
+    ["Published number", "Paper", "Mine", "Diff."],
     rows.map((r) => [
       `${r.group}: ${r.what}`,
       r.paper,

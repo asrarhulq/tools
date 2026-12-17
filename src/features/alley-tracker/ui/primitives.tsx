@@ -172,6 +172,7 @@ export function YearRangeSlider({
   color,
   onChange,
   label,
+  mark,
 }: {
   value: readonly [number, number];
   min: number;
@@ -180,42 +181,60 @@ export function YearRangeSlider({
   color: string;
   onChange: (v: [number, number]) => void;
   label: string;
+  /** reference range (the paper's period), drawn as two small ticks under the track */
+  mark?: readonly [number, number];
 }) {
   const [lo, hi] = value;
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
   return (
-    <div className="relative h-6" style={{ ["--thumb" as string]: color }}>
-      <div className="absolute inset-x-0 top-[11px] h-0.5 rounded bg-[var(--color-border)]" />
-      <div
-        className="absolute top-[10px] h-1 rounded"
-        style={{
-          left: `${pct(lo)}%`,
-          right: `${100 - pct(hi)}%`,
-          background: color,
-        }}
-      />
-      <input
-        type="range"
-        aria-label={`${label} start year`}
-        min={min}
-        max={max}
-        value={lo}
-        onChange={(e) =>
-          onChange([Math.min(+e.target.value, hi - minSpan + 1), hi])
-        }
-        className={THUMB}
-      />
-      <input
-        type="range"
-        aria-label={`${label} end year`}
-        min={min}
-        max={max}
-        value={hi}
-        onChange={(e) =>
-          onChange([lo, Math.max(+e.target.value, lo + minSpan - 1)])
-        }
-        className={THUMB}
-      />
+    <div>
+      <div className="relative h-6" style={{ ["--thumb" as string]: color }}>
+        <div className="absolute inset-x-0 top-[11px] h-0.5 rounded bg-[var(--color-border)]" />
+        {mark?.map((m, i) => (
+          <span
+            key={i}
+            aria-hidden
+            title="Paper's period"
+            className="absolute top-[17px] h-2 w-px bg-[var(--color-muted-foreground)]"
+            style={{ left: `${pct(m)}%` }}
+          />
+        ))}
+        <div
+          className="absolute top-[10px] h-1 rounded"
+          style={{
+            left: `${pct(lo)}%`,
+            right: `${100 - pct(hi)}%`,
+            background: color,
+          }}
+        />
+        <input
+          type="range"
+          aria-label={`${label} start year`}
+          min={min}
+          max={max}
+          value={lo}
+          onChange={(e) =>
+            onChange([Math.min(+e.target.value, hi - minSpan + 1), hi])
+          }
+          className={THUMB}
+        />
+        <input
+          type="range"
+          aria-label={`${label} end year`}
+          min={min}
+          max={max}
+          value={hi}
+          onChange={(e) =>
+            onChange([lo, Math.max(+e.target.value, lo + minSpan - 1)])
+          }
+          className={THUMB}
+        />
+      </div>
+      <div className="mt-0.5 flex justify-between text-[11px] text-[var(--color-muted-foreground)] tabular-nums">
+        <span>{min}</span>
+
+        <span>{max}</span>
+      </div>
     </div>
   );
 }

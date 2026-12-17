@@ -115,10 +115,11 @@ export function ReadingGuide({
                 period and how far that centre moved.
               </Step>
               <Step n={2}>
-                <strong>Explore the map.</strong> Pick two periods and what to
-                count. The map shows where tornadoes became more or less common.
-                Click any box to see its year-by-year record. Seasons and your
-                own years are under “More options”.
+                <strong>Explore the data.</strong> Drag the Period A and B
+                sliders (ticks mark the paper’s periods) and pick what to count
+                and a season. The three numbers on top, the map and the chart
+                all update at once. Click any box to see its year-by-year
+                record.
               </Step>
               <Step n={3}>
                 <strong>{"Data & files."}</strong> The raw NOAA file, the Python
@@ -313,7 +314,7 @@ export function ReadingGuide({
           <Section id="check" title="The paper check">
             <p>
               Each row is a number printed in {PAPER_CREDIT.short}, next to the
-              same number from our own code and data.
+              same number from my own code and data.
             </p>
             <Key>
               <KeyRow mark={<Mark c="var(--color-ok)">✓</Mark>}>
@@ -327,7 +328,7 @@ export function ReadingGuide({
               </KeyRow>
             </Key>
             <p className="text-[var(--color-muted-foreground)]">
-              A * marks a number we worked out from a percentage in the paper.
+              A * marks a number I worked out from a percentage in the paper.
               Hover a row to see which square it is.
             </p>
           </Section>
@@ -351,7 +352,7 @@ export function ReadingGuide({
               </Term>
               <Term t="Period A / B">
                 The two stretches of years being compared. The paper used
-                1954–1983 (Period I) and 1984–2013 (Period II); 2014–2024 is our
+                1954–1983 (Period I) and 1984–2013 (Period II); 2014–2024 is my
                 extension.
               </Term>
               <Term t="Significant">

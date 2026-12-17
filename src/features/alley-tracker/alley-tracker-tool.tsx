@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import {
-  CircleHelp,
-  Database,
-  RotateCcw,
-  SlidersHorizontal,
-  Table2,
-} from "lucide-react";
+import { CircleHelp, Database, RotateCcw, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ToolWithHref } from "@/types/tool";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -35,16 +29,10 @@ import {
   PeriodStats,
   SeasonalPanel,
   ValidationPanel,
-  Verdict,
 } from "./ui/panels";
-import {
-  Field,
-  HelpButton,
-  Panel,
-  Segmented,
-  YearRangeSlider,
-} from "./ui/primitives";
+import { HelpButton, Panel, Segmented, YearRangeSlider } from "./ui/primitives";
 import { ShiftHero } from "./ui/shift-hero";
+import { Control, OutcomeStrip, periodValue } from "./ui/simulator";
 import { ReadingGuide, type GuideSection } from "./ui/reading-guide";
 
 /**
@@ -76,7 +64,6 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
   const { data, error } = useAlleyData();
   const [sel, setSel] = useState<Selection>(DEFAULT);
   const [showTable, setShowTable] = useState(false);
-  const [more, setMore] = useState(false);
   const [guide, setGuide] = useState<{
     open: boolean;
     section: GuideSection;
@@ -171,7 +158,6 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
       sel.b[0] === p.b[0] &&
       sel.b[1] === p.b[1],
   );
-  const compareValue = preset < 0 ? "" : String(preset);
 
   const ghostBtn =
     "inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-3.5 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50";
@@ -235,9 +221,9 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
           <ShiftHero data={data!} dark={dark} onHelp={help("map")} />
           <KeyFindings data={data!} />
 
-          {/* ── Explore ─────────────────────────────────────────── */}
+          {/* ── Explore: outcome strip, controls on the side, map + chart ── */}
           <Panel
-            title="Explore the map"
+            title="Explore the data"
             action={
               <button
                 type="button"
@@ -248,80 +234,26 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
               </button>
             }
           >
-            {/* toolbar: the two choices most people need; the rest under "More options" */}
-            <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-              <Field label="Compare">
-                <Segmented
-                  label="Periods to compare"
-                  value={compareValue}
-                  onChange={(v) => {
-                    const p = PRESETS[+v]!;
-                    setSel((s) => ({ ...s, a: p.a, b: p.b }));
-                  }}
-                  options={PRESETS.map((p, i) => ({
-                    value: String(i),
-                    label: p.label,
-                  }))}
-                />
-              </Field>
-              <Field label="Count">
-                <Segmented
-                  label="What to count"
-                  value={`${sel.rating}${sel.measure}`}
-                  onChange={(v) =>
-                    setSel((s) => ({
-                      ...s,
-                      rating: v.slice(0, 2) as Selection["rating"],
-                      measure: v[2] as Selection["measure"],
-                    }))
-                  }
-                  options={[
-                    { value: "f1c", label: "(E)F1+" },
-                    { value: "f2c", label: "(E)F2+" },
-                    { value: "f1d", label: "Tornado days" },
-                  ]}
-                />
-              </Field>
-              <button
-                type="button"
-                onClick={() => setMore((m) => !m)}
-                aria-expanded={more}
-                className="inline-flex items-center gap-1 pb-1 text-xs font-medium text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+            <OutcomeStrip
+              sig={sig}
+              running={fs.status !== "done"}
+              box={an.box!}
+              boxName={boxShort(data!, sel.box)}
+              ring={an.ring!}
+              sel={sel}
+              dark={dark}
+            />
+
+            <div className="mt-5 grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)]">
+              {/* controls */}
+              <aside
+                aria-label="Controls"
+                className="h-fit rounded-lg border border-[var(--color-border)] p-4"
               >
-                <SlidersHorizontal className="size-3.5" />
-                {more ? "Fewer options" : "More options"}
-                {sel.season !== "ALL" || preset < 0 || sel.exclude2024
-                  ? " ·  in use"
-                  : ""}
-              </button>
-            </div>
-            {more && (
-              <div className="mt-4 grid gap-4 rounded-lg bg-[var(--color-surface-2)] p-4 sm:grid-cols-2">
-                <Field label="Season">
-                  <Segmented<SeasonFilter>
-                    label="Season"
-                    value={sel.season}
-                    onChange={(v) => set("season", v)}
-                    options={[
-                      { value: "ALL", label: "All" },
-                      { value: "DJF", label: "Winter" },
-                      { value: "MAM", label: "Spring" },
-                      { value: "JJA", label: "Summer" },
-                      { value: "SON", label: "Autumn" },
-                    ]}
-                  />
-                </Field>
-                <label className="inline-flex items-center gap-2 self-end text-sm text-[var(--color-foreground)]">
-                  <input
-                    type="checkbox"
-                    checked={sel.exclude2024}
-                    onChange={(e) => set("exclude2024", e.target.checked)}
-                    className="size-3.5 accent-[var(--color-primary)]"
-                  />
-                  Leave out 2024 (a record year)
-                </label>
-                <Field
-                  label={`Period A (your own years) · ${rangeLabel(sel.a, sel.exclude2024)}`}
+                <Control
+                  title="Period A"
+                  value={periodValue(sel, "a")}
+                  hint="Drag either end. Small ticks mark the paper’s periods."
                 >
                   <YearRangeSlider
                     label="Period A"
@@ -329,109 +261,184 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
                     min={data!.meta.years[0]}
                     max={data!.meta.years[1]}
                     color={col.a}
+                    mark={[1954, 1983]}
                     onChange={(v) => set("a", v)}
                   />
-                </Field>
-                <Field
-                  label={`Period B (your own years) · ${rangeLabel(sel.b, sel.exclude2024)}`}
-                >
+                </Control>
+                <Control title="Period B" value={periodValue(sel, "b")}>
                   <YearRangeSlider
                     label="Period B"
                     value={sel.b}
                     min={data!.meta.years[0]}
                     max={data!.meta.years[1]}
                     color={col.b}
+                    mark={[1984, 2013]}
                     onChange={(v) => set("b", v)}
                   />
-                </Field>
-              </div>
-            )}
-
-            <div className="mt-5 grid gap-6 border-t border-[var(--color-border)] pt-5 xl:grid-cols-[1.3fr_1fr]">
-              {/* map */}
-              <div>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <Verdict sig={sig} running={fs.status !== "done"} />
-                  <div className="flex items-center gap-2">
-                    <HelpButton
-                      onClick={help("map")}
-                      label="How to read the map"
-                    />
-                    <Segmented<Selection["view"]>
-                      label="Map view"
-                      value={sel.view}
-                      onChange={(v) => set("view", v)}
-                      options={[
-                        { value: "diff", label: "Change" },
-                        { value: "a", label: "Period A" },
-                        { value: "b", label: "Period B" },
-                      ]}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowTable((t) => !t)}
-                      aria-pressed={showTable}
-                      title={showTable ? "Show as a map" : "Show as a table"}
-                      className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
-                    >
-                      <Table2 className="size-3.5" />
-                    </button>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {PRESETS.map((p, i) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        aria-pressed={preset === i}
+                        onClick={() =>
+                          setSel((s) => ({ ...s, a: p.a, b: p.b }))
+                        }
+                        className={
+                          "rounded-full border px-2.5 py-0.5 text-xs " +
+                          (preset === i
+                            ? "border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-foreground)]"
+                            : "border-[var(--color-border)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]")
+                        }
+                      >
+                        {p.label}
+                      </button>
+                    ))}
                   </div>
-                </div>
-                {showTable ? (
-                  <GridTable
-                    data={data!}
-                    values={
-                      sel.view === "a"
-                        ? an.grid!.gA
-                        : sel.view === "b"
-                          ? an.grid!.gB
-                          : an.grid!.diff
+                </Control>
+                <Control title="What to count">
+                  <Segmented
+                    label="What to count"
+                    value={`${sel.rating}${sel.measure}`}
+                    onChange={(v) =>
+                      setSel((s) => ({
+                        ...s,
+                        rating: v.slice(0, 2) as Selection["rating"],
+                        measure: v[2] as Selection["measure"],
+                      }))
                     }
-                    unit={sel.view === "diff" ? `Change in ${unit}` : unit}
+                    options={[
+                      { value: "f1c", label: "(E)F1+" },
+                      { value: "f2c", label: "(E)F2+" },
+                      { value: "f1d", label: "Tornado days" },
+                    ]}
                   />
-                ) : (
-                  <GridMap
-                    data={data!}
-                    sel={sel}
-                    gA={an.grid!.gA}
-                    gB={an.grid!.gB}
-                    diff={an.grid!.diff}
-                    ext={an.grid!.ext}
-                    sig={sig}
-                    dark={dark}
-                    unit={unit}
-                    onSelectBox={(b: BoxIdx) => set("box", b)}
+                </Control>
+                <Control title="Season">
+                  <Segmented<SeasonFilter>
+                    label="Season"
+                    value={sel.season}
+                    onChange={(v) => set("season", v)}
+                    options={[
+                      { value: "ALL", label: "All" },
+                      { value: "DJF", label: "Win" },
+                      { value: "MAM", label: "Spr" },
+                      { value: "JJA", label: "Sum" },
+                      { value: "SON", label: "Aut" },
+                    ]}
                   />
-                )}
-              </div>
+                </Control>
+                <Control
+                  title="Distance from West Lafayette"
+                  value={`${sel.radiusKm} km`}
+                >
+                  <input
+                    type="range"
+                    min={100}
+                    max={500}
+                    step={25}
+                    value={sel.radiusKm}
+                    onChange={(e) => set("radiusKm", +e.target.value)}
+                    aria-label="Radius around West Lafayette in km"
+                    className="w-full accent-[var(--color-primary)]"
+                  />
+                </Control>
+                <Control title="Record year">
+                  <label className="inline-flex items-center gap-2 text-sm text-[var(--color-foreground)]">
+                    <input
+                      type="checkbox"
+                      checked={sel.exclude2024}
+                      onChange={(e) => set("exclude2024", e.target.checked)}
+                      className="size-3.5 accent-[var(--color-primary)]"
+                    />
+                    Leave out 2024
+                  </label>
+                </Control>
+              </aside>
 
-              {/* selected box */}
-              <div className="flex flex-col gap-3">
+              {/* map, then the selected box's record */}
+              <div className="flex min-w-0 flex-col gap-5">
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-[var(--color-muted-foreground)]">
-                      Selected box · click the map to change
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-[var(--color-muted-foreground)]">
+                      {sel.view === "diff"
+                        ? `${unit}: change per year, Period B minus Period A. Click a box.`
+                        : `${unit} per year in Period ${sel.view.toUpperCase()}. Click a box.`}
                     </p>
+                    <div className="flex items-center gap-2">
+                      <HelpButton
+                        onClick={help("map")}
+                        label="How to read the map"
+                      />
+                      <Segmented<Selection["view"]>
+                        label="Map view"
+                        value={sel.view}
+                        onChange={(v) => set("view", v)}
+                        options={[
+                          { value: "diff", label: "Change" },
+                          { value: "a", label: "Period A" },
+                          { value: "b", label: "Period B" },
+                        ]}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowTable((t) => !t)}
+                        aria-pressed={showTable}
+                        title={showTable ? "Show as a map" : "Show as a table"}
+                        className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
+                      >
+                        <Table2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  {showTable ? (
+                    <GridTable
+                      data={data!}
+                      values={
+                        sel.view === "a"
+                          ? an.grid!.gA
+                          : sel.view === "b"
+                            ? an.grid!.gB
+                            : an.grid!.diff
+                      }
+                      unit={sel.view === "diff" ? `Change in ${unit}` : unit}
+                    />
+                  ) : (
+                    <GridMap
+                      data={data!}
+                      sel={sel}
+                      gA={an.grid!.gA}
+                      gB={an.grid!.gB}
+                      diff={an.grid!.diff}
+                      ext={an.grid!.ext}
+                      sig={sig}
+                      dark={dark}
+                      unit={unit}
+                      onSelectBox={(b: BoxIdx) => set("box", b)}
+                    />
+                  )}
+                </div>
+
+                <div className="border-t border-[var(--color-border)] pt-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-[var(--color-foreground)]">
+                      {`Year by year: ${boxShort(data!, sel.box)}`}
+                    </h3>
                     <HelpButton
                       onClick={help("chart")}
                       label="How to read the bar chart"
                     />
                   </div>
-                  <h3 className="mt-0.5 text-base font-semibold text-[var(--color-foreground)]">
-                    {boxShort(data!, sel.box)}
-                  </h3>
+                  <SeriesChart
+                    s={an.box!}
+                    dark={dark}
+                    unit={unit}
+                    exclude2024={sel.exclude2024}
+                  />
+                  <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                    {`${unit} per year in the selected box. Lines show each period’s average.`}
+                  </p>
                 </div>
-                <PeriodStats s={an.box!} sel={sel} dark={dark} />
-                <SeriesChart
-                  s={an.box!}
-                  dark={dark}
-                  unit={unit}
-                  exclude2024={sel.exclude2024}
-                />
-                <p className="text-xs text-[var(--color-muted-foreground)]">
-                  {`${unit} per year. Lines show each period’s average.`}
-                </p>
               </div>
             </div>
           </Panel>
@@ -454,26 +461,7 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
               <ValidationPanel data={data!} onHelp={help("check")} />
               <div className="flex flex-col gap-5">
                 <AfterPanel data={data!} />
-                <Panel
-                  title="Near Purdue"
-                  action={
-                    <label className="flex items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
-                      <span className="w-14 text-right text-[var(--color-foreground)] tabular-nums">
-                        {sel.radiusKm} km
-                      </span>
-                      <input
-                        type="range"
-                        min={100}
-                        max={500}
-                        step={25}
-                        value={sel.radiusKm}
-                        onChange={(e) => set("radiusKm", +e.target.value)}
-                        aria-label="Radius around West Lafayette in km"
-                        className="w-28 accent-[var(--color-primary)]"
-                      />
-                    </label>
-                  }
-                >
+                <Panel title="Near Purdue">
                   <p className="mb-3 text-sm text-[var(--color-muted-foreground)]">
                     {unit} passing within {sel.radiusKm} km of West Lafayette.
                   </p>

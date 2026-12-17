@@ -30,7 +30,7 @@ export async function generateMethodReport(data: AlleyData): Promise<void> {
 
   k.heading("1. Purpose");
   k.para(
-    `The tool repeats the analysis of ${PAPER_CREDIT.short} from the raw NOAA tornado record, checks the result against every number the paper publishes, and then applies the same method to 2014–2024. This report states each step precisely enough to reproduce it, and lists where our numbers differ from the paper's.`,
+    `The tool repeats the analysis of ${PAPER_CREDIT.short} from the raw NOAA tornado record, checks the result against every number the paper publishes, and then applies the same method to 2014–2024. This report states each step precisely enough to reproduce it, and lists where my numbers differ from the paper's.`,
   );
 
   k.heading("2. Data");
@@ -58,7 +58,7 @@ export async function generateMethodReport(data: AlleyData): Promise<void> {
     "Domain 30–50°N, 80–105°W, cut into 2.5° × 2.5° boxes (8 rows × 10 columns = 80 boxes), the resolution of the NCEP–NCAR reanalysis, as in the paper.",
   );
   k.bullet(
-    "A tornado is counted once in every box that its straight line from start to end starts in, ends in or crosses. We find these boxes exactly, by cutting the line at every grid line it crosses.",
+    "A tornado is counted once in every box that its straight line from start to end starts in, ends in or crosses. I find these boxes exactly, by cutting the line at every grid line it crosses.",
   );
   k.bullet(
     "Counting rule: " +
@@ -74,7 +74,7 @@ export async function generateMethodReport(data: AlleyData): Promise<void> {
 
   k.heading("4. Periods");
   k.para(
-    "Period I is 1954–1983 and Period II is 1984–2013, the paper's cold and warm periods. Period III is 2014–2024, our extension. Because Period III is shorter, all comparisons use yearly averages rather than totals. 2024 was a record year, so Period III is also shown without it (2014–2023).",
+    "Period I is 1954–1983 and Period II is 1984–2013, the paper's cold and warm periods. Period III is 2014–2024, my extension. Because Period III is shorter, all comparisons use yearly averages rather than totals. 2024 was a record year, so Period III is also shown without it (2014–2023).",
   );
 
   k.heading("5. Statistics");
@@ -96,7 +96,7 @@ export async function generateMethodReport(data: AlleyData): Promise<void> {
 
   k.heading("6. Check against the paper");
   k.para(
-    `We compared ${sc.n} published counts with ours, each at the box the paper names. ${sc.within10} are within 10% and ${sc.within5} within 5%; the average gap is ${f1(sc.mean_abs_pct)}%. Field significance: (E)F1+ ${f1(fsI.N_pct)}% of boxes against the paper's 27.5% (threshold ${f1(fsI.threshold_pct)}%, paper 8.75%); (E)F2+ ${f1(fsII.N_pct)}% against 37.5%. Both are field significant, as in the paper. The full table is in the results report.`,
+    `I compared ${sc.n} published counts with mine, each at the box the paper names. ${sc.within10} are within 10% and ${sc.within5} within 5%; the average gap is ${f1(sc.mean_abs_pct)}%. Field significance: (E)F1+ ${f1(fsI.N_pct)}% of boxes against the paper's 27.5% (threshold ${f1(fsI.threshold_pct)}%, paper 8.75%); (E)F2+ ${f1(fsII.N_pct)}% against 37.5%. Both are field significant, as in the paper. The full table is in the results report.`,
   );
   k.para("Known differences:", 10.5, "bold", 1);
   k.bullet(
@@ -104,7 +104,7 @@ export async function generateMethodReport(data: AlleyData): Promise<void> {
       CHECK_NOTES.unreproduced.replace(/^Not reproduced: /, ""),
   );
   k.bullet(
-    "State totals for Oklahoma, 1954–83: we count 1,193 (E)F1+ tornadoes; the paper gives 1,096. The paper says its state totals came from a preliminary count that it does not show, so the method behind them is unknown.",
+    "State totals for Oklahoma, 1954–83: I count 1,193 (E)F1+ tornadoes; the paper gives 1,096. The paper says its state totals came from a preliminary count that it does not show, so the method behind them is unknown.",
   );
   k.bullet(
     "The Monte Carlo threshold comes out at 10% (8 of 80 boxes) against the paper's 8.75% (7 of 80). One box either way does not change the verdict.",

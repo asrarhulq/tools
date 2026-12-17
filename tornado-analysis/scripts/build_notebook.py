@@ -184,7 +184,7 @@ def draw_states(ax):
             ax.plot(a[:, 0], a[:, 1], color="0.35", lw=0.4, zorder=3)"""),
 CODE("""# Figure 1: change in yearly tornadoes per box, Period II - Period I, with the centre of activity
 change = mean["II"] - mean["I"]
-fig, ax = plt.subplots(figsize=(3.3, 2.75), dpi=300)
+fig, ax = plt.subplots(figsize=(3.3, 2.6), dpi=300)
 lim = np.abs(change).max()
 pc = ax.pcolormesh(LON0 + D * np.arange(NX + 1), LAT0 + D * np.arange(NY + 1), change,
                    cmap="RdBu_r", norm=TwoSlopeNorm(0, -lim, lim), zorder=1)

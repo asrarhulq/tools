@@ -28,7 +28,7 @@ export const PAPER_CREDIT = {
   journal: "Journal of Applied Meteorology and Climatology, 55, 1681–1697",
   doi: "10.1175/JAMC-D-15-0342.1",
   url: "https://doi.org/10.1175/JAMC-D-15-0342.1",
-  note: "Method, grid, periods and statistical tests are theirs; the code and the post-2013 extension are this project's.",
+  note: "Method, grid, periods and statistical tests are theirs; the code and the post-2013 extension are my own.",
 } as const;
 
 /** The raw data file, linked at its source (NOAA allows direct download, CORS *). */
@@ -68,12 +68,12 @@ export const REFERENCES: readonly string[] = [
 export const CHECK_NOTES = {
   /** The one counting choice that closes most gaps with the paper. */
   counting:
-    "Counting rule: the NOAA file lists a tornado that crosses a state line once for its whole path and once for each state it touches. Like the paper, we count every one of those lines, so such a tornado can count twice in a box. Counting each tornado only once moves several boxes 5–12% below the paper.",
+    "Counting rule: the NOAA file lists a tornado that crosses a state line once for its whole path and once for each state it touches. Like the paper, I count every one of those lines, so such a tornado can count twice in a box. Counting each tornado only once moves several boxes 5–12% below the paper.",
   /** Why the gaps are not a data problem. */
-  data: "Data check: we also ran everything on the NOAA file as it was published in 2015, the version the authors had. Every number came out the same.",
+  data: "Data check: I also ran everything on the NOAA file as it was published in 2015, the version the authors had. Every number came out the same.",
   /** The two published numbers we could not reproduce. */
   unreproduced:
-    "Not reproduced: the paper's central Tennessee gains of 29 tornado days and 25 significant-tornado days. We get 14 and 15 and tried seven ways of defining a tornado day without getting closer. Every other tornado-day number in the paper matches, including the same box's (E)F3+ days (14 to 28), so this looks like an inconsistency in the paper rather than in the data.",
+    "Not reproduced: the paper's central Tennessee gains of 29 tornado days and 25 significant-tornado days. I get 14 and 15 and tried seven ways of defining a tornado day without getting closer. Every other tornado-day number in the paper matches, including the same box's (E)F3+ days (14 to 28), so this looks like an inconsistency in the paper rather than in the data.",
 } as const;
 
 /**
@@ -84,7 +84,7 @@ export const CREDITS: readonly { what: string; terms: string }[] = [
   {
     what: `${PAPER_CREDIT.short}, "${PAPER_CREDIT.title}"`,
     terms:
-      "Its method is followed and credited. Only its published numbers are quoted, to compare with ours; none of its text, figures or tables is reproduced, and the article itself is not hosted here. Read it at the publisher via the DOI.",
+      "Its method is followed and credited. Only its published numbers are quoted, to compare with mine; none of its text, figures or tables is reproduced, and the article itself is not hosted here. Read it at the publisher via the DOI.",
   },
   {
     what: "NOAA/NWS Storm Prediction Center tornado database",

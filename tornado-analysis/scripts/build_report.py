@@ -21,7 +21,7 @@ N = json.load(open(os.path.join(OUT, "report_numbers.json")))
 EMU_IN = 914400
 
 # --------------------------------------------------------------------- text
-TITLE = "Has Tornado Alley Moved East? U.S. Tornado Activity, 1954–2024"
+TITLE = "Has Tornado Alley Moved East? (1954–2024)"
 BYLINE = "Asrar ul Haq   |   EAPS 22500 Final Mini-Project, Option 1   |   Fall 2026"
 
 QUESTION = [
@@ -37,7 +37,7 @@ DATA = [
     "**Data.** I used NOAA’s Storm Prediction Center (SPC) Severe Weather Database, which lists every "
     "U.S. tornado since 1950 with its date, (Enhanced) Fujita rating, and touchdown and lift-off "
     "coordinates. I downloaded "
-    "*1950-2024_all_tornadoes.csv* (73,271 rows) from the SPC website (link in References). Following "
+    "*1950-2024_all_tornadoes.csv* (73,271 rows; link in References). Following "
     "Agee et al. (2016), I kept 1954–2024 and only tornadoes rated (E)F1 or stronger, which leaves "
     f"{N['tornadoes']:,} tornadoes. A tornado that crosses a state line is also listed once per state; "
     f"the paper counted those extra rows, so I did too ({N['rows_used']:,} rows).",
@@ -46,7 +46,7 @@ DATA = [
     "I (1954–1983) and II (1984–2013) from the paper, plus III (2014–2024), which I added, comparing "
     "tornadoes per year because Period III is shorter. To tell a real change from a lucky streak, I resampled the years in 5-year blocks 10,000 times (a block bootstrap; Elmore et al. 2006) "
     "and called a box’s change significant if the middle 95% of the resampled changes did not include zero. "
-    "Everything is in the Python notebook submitted with this report. As a check, I get 476 "
+    "All steps are in my submitted Python notebook. As a check, I get 476 "
     "tornadoes in the northern Alabama box in Period II (paper: 477) and "
     f"{N['significant_boxes_pct']}% of boxes with a significant change (paper: 27.5%).",
 ]
@@ -58,17 +58,17 @@ RESULTS = [
     "and Kansas lost tornadoes; Mississippi, Alabama, Tennessee and Kentucky gained them. The biggest gain was in central Tennessee (box E), from "
     f"{e['I']} to {e['II']} tornadoes per year (+{N['east_change_pct_I_to_II']}%), and the biggest loss was in "
     f"southwestern Oklahoma and northern Texas (box W), from {w['I']} to {w['II']} per year "
-    f"({N['west_change_pct_I_to_II']}%). Of the 80 boxes, 23 changed significantly, and to my surprise all "
+    f"(−{abs(N['west_change_pct_I_to_II'])}%). Of the 80 boxes, 23 changed significantly, and to my surprise all "
     "are losses: the Southeast gains are large, but counts there swing so much from year to year "
     "(Figure 2) that no single box passes the test alone.",
-    "To put one number on the shift, I found the centre of activity in each period, the average box "
+    "To put one number on the shift, I found the center of activity in each period, the average box "
     "position weighted by tornadoes per year (circles in Figure 1). It moved from "
     f"{la1:.2f}°N, {-lo1:.2f}°W in Period I to {la3:.2f}°N, {-lo3:.2f}°W in Period III. I turned the change "
     "in longitude into a distance with the arc-length equation *s* = *R* cos φ Δλ (Earth radius "
     "*R* = 6371 km, mean latitude φ = 37.06°, Δλ in radians):",
     "*s*_{east} = 6371 km × cos(37.06°) × (1.823° × π/180°) = 6371 km × 0.7980 × 0.03181 = **162 km**.",
     "For latitude, *s* = *R* Δφ = 6371 km × 0.01453 = 93 km south. Over the 50.5 years between the "
-    "middles of Periods I and III, that is 162 km ÷ 50.5 yr ≈ 3.2 km yr^{−1} toward the east.",
+    "midpoints of Periods I and III, that is 162 km ÷ 50.5 yr ≈ 3.2 km yr^{−1} toward the east.",
     "Figure 2 follows boxes E and W year by year. They swapped places after Period I and have stayed "
     f"swapped: in 2014–2024 box E averaged {e['III']} tornadoes per year against {w['III']} in box W. The 95% "
     f"range for the gap (E − W) is +{N['east_west_ci95']['III'][0]} to +{N['east_west_ci95']['III'][1]} "
@@ -79,15 +79,15 @@ RESULTS = [
 
 CONCLUSION = [
     "Yes. Tornado activity moved from the southern Plains toward Tennessee and Alabama between 1954 and "
-    "2013, as Agee et al. (2016) found, and the years since 2013 keep the same pattern, with the centre "
+    "2013, as Agee et al. (2016) found, and the years since 2013 keep the same pattern, with the center "
     "of activity now about 160 km farther east. From class, a tornadic supercell needs low-level moisture, "
     "instability (CAPE), lift and strong vertical wind shear together. The moisture comes mostly from the "
     "Gulf of Mexico, and the Clausius–Clapeyron equation shows how fast it grows with temperature: "
     "*e*_{s} = 6.11 hPa × exp[(*L*/*R*_{v})(1/273 K − 1/*T*)], with *L*/*R*_{v} = "
     "(2.5 × 10^{6} J kg^{−1})/(461 J kg^{−1} K^{−1}) = 5423 K, gives 23.7 hPa at 293 K and 25.2 hPa "
     "at 294 K, about 6.5% more vapor per 1 K of warming, which means more latent heat and more CAPE. "
-    "That is why Agee et al. (2016) framed their periods as cooler (I) and warmer (II), but my data "
-    "cannot show that warming caused the shift, since the climate models they cite also predict weaker "
+    "Agee et al. (2016) split their record into a cooler Period I and a warmer Period II with this "
+    "kind of link in mind, but my data cannot show that warming caused the shift, since the climate models they cite also predict weaker "
     "low-level shear. The main limitation is the record itself: how tornadoes are reported and rated has "
     "changed over 70 years. Next, I would add the 2025 file SPC has now posted and compare the counts "
     "with CAPE and shear from a reanalysis such as ERA5.",
@@ -107,7 +107,7 @@ REFERENCES = [
     "(Clausius–Clapeyron) and severe thunderstorms. Purdue University, Brightspace.",
     "Bostock, M., 2019: us-atlas 3.0.1, U.S. state outlines from U.S. Census Bureau cartographic "
     "boundaries (ISC License), used for the map in Figure 1. https://github.com/topojson/us-atlas",
-    "Haq, A. ul, 2026: Data and processing notebook for this report (*Haq_Asrar_Processing.ipynb*, "
+    "ul Haq, A., 2026: Data and processing notebook for this report (*Haq_Asrar_Processing.ipynb*, "
     "submitted with it), and an interactive version of the analysis: "
     "https://tools.asrarul.com/general/alley-tracker",
 ]
@@ -125,9 +125,8 @@ AI = (
 )
 
 CAP1 = (
-    "Change in (E)F1+ tornadoes per year in each 2.5° box, 1984–2013 minus 1954–1983 (red = more, "
-    "blue = fewer). Dots mark significant changes; circles I–III mark the centre of activity in each "
-    "period. Notice the red band from Mississippi to Kentucky and the steady move of the centre east."
+    "Change in (E)F1+ tornadoes per year per box, 1984–2013 minus 1954–1983 (red = more). "
+    "Dots: significant change; I–III: center of activity. Notice the center moving east."
 )
 CAP2 = (
     "(E)F1+ tornadoes per year in box E (central Tennessee, 35–37.5°N, 85–87.5°W) and box W "
@@ -227,7 +226,7 @@ eq.paragraph_format.left_indent = Pt(18)
 fill_many(by_text("[Your answer to your question"), CONCLUSION)
 fill_many(by_text("[One entry per source"), REFERENCES)
 for p in doc.paragraphs:                                   # hanging indent for references
-    if p.text.startswith(("Agee, E.", "NOAA/NWS", "Elmore,", "Chavas,", "Bostock,", "Haq, A.")):
+    if p.text.startswith(("Agee, E.", "NOAA/NWS", "Elmore,", "Chavas,", "Bostock,", "ul Haq, A.")):
         p.paragraph_format.left_indent = Pt(18); p.paragraph_format.first_line_indent = Pt(-18)
 
 ai_head = by_text("AI statement")
