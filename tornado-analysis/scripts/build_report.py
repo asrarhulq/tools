@@ -75,22 +75,28 @@ RESULTS = [
     "per year, so it is very unlikely to be zero. The gap in Period III "
     f"({e['III'] - w['III']:.1f} per year) is about the same as in Period II ({e['II'] - w['II']:.1f}), "
     "so the shift has held but not grown.",
+    "To see why the moist Southeast matters, I used two equations from class. The Clausius–Clapeyron "
+    "equation (M4, Moist air) gives the saturation vapor pressure, "
+    "*e*_{s} = 6.11 hPa × exp[(*L*/*R*_{v})(1/273 K − 1/*T*)], with *L*/*R*_{v} = "
+    "(2.5 × 10^{6} J kg^{−1}) ÷ (461 J kg^{−1} K^{−1}) = 5423 K. For warm spring air at *T* = 293 K, "
+    "*e*_{s} = 23.7 hPa; at 294 K, 25.2 hPa, so 1 K of warming allows 6.5% more water vapor. The Ideal Gas "
+    "Law for vapor (M3.2) turns that into a density: *ρ*_{v} = *e*/(*R*_{v}*T*) = 2525 Pa ÷ "
+    "(461 J kg^{−1} K^{−1} × 294 K) = 0.0186 kg m^{−3}, up from 0.0176 kg m^{−3} at 293 K."
 ]
 
 CONCLUSION = [
     "Yes. Tornado activity moved from the southern Plains toward Tennessee and Alabama between 1954 and "
-    "2013, as Agee et al. (2016) found, and the years since 2013 keep the same pattern, with the center "
-    "of activity now about 160 km farther east. From class, a tornadic supercell needs low-level moisture, "
-    "instability (CAPE), lift and strong vertical wind shear together. The moisture comes mostly from the "
-    "Gulf of Mexico, and the Clausius–Clapeyron equation shows how fast it grows with temperature: "
-    "*e*_{s} = 6.11 hPa × exp[(*L*/*R*_{v})(1/273 K − 1/*T*)], with *L*/*R*_{v} = "
-    "(2.5 × 10^{6} J kg^{−1})/(461 J kg^{−1} K^{−1}) = 5423 K, gives 23.7 hPa at 293 K and 25.2 hPa "
-    "at 294 K, about 6.5% more vapor per 1 K of warming, which means more latent heat and more CAPE. "
-    "Agee et al. (2016) split their record into a cooler Period I and a warmer Period II with this "
-    "kind of link in mind, but my data cannot show that warming caused the shift, since the climate models they cite also predict weaker "
-    "low-level shear. The main limitation is the record itself: how tornadoes are reported and rated has "
-    "changed over 70 years. Next, I would add the 2025 file SPC has now posted and compare the counts "
-    "with CAPE and shear from a reanalysis such as ERA5.",
+    "2013, as Agee et al. (2016) found, and 2014–2024 keeps the same pattern, with the center of activity "
+    "now about 160 km farther east. Several course concepts explain where tornadoes can form. A tornadic "
+    "thunderstorm (M11.2, Hurricanes, tornadoes and derechos) needs moist air (M4), instability, where a "
+    "rising parcel stays warmer and more buoyant than the air around it because condensing vapor releases "
+    "latent heat (M5.1–M5.3, Energy and buoyancy), and wind shear from the jet stream (M9.1, Force balance). "
+    "My calculation shows that a little warming adds noticeably more vapor, and so more latent heat and "
+    "buoyancy. That is one way a warming climate (M11.1, Climate change) could matter, and Agee et al. "
+    "split their record into a cooler Period I and a warmer Period II for that reason. My data cannot prove that warming caused the shift, though, because the climate models they "
+    "cite also predict weaker low-level shear. The main limitation is the record itself: how tornadoes are "
+    "reported and rated has changed over 70 years. Next, I would add the 2025 file SPC has now posted and "
+    "compare the counts with instability and shear from a reanalysis such as ERA5.",
 ]
 
 REFERENCES = [
@@ -103,8 +109,9 @@ REFERENCES = [
     "Elmore, K. L., M. E. Baldwin, and D. M. Schultz, 2006: Field significance revisited: Spatial bias "
     "errors in forecasts as applied to the Eta Model. *Mon. Wea. Rev.*, 134, 519–531. "
     "https://doi.org/10.1175/MWR3077.1",
-    "Chavas, D., 2026: EAPS 22500 Science of the Atmosphere, lecture notes on moisture "
-    "(Clausius–Clapeyron) and severe thunderstorms. Purdue University, Brightspace.",
+    "Chavas, D., 2026: EAPS 22500 Science of the Atmosphere, Fall 2026 lectures M3.2 (Ideal Gas Law), "
+    "M4 (Moist air), M5 (Energy and buoyancy), M9.1 (Force balance), M11.1 (Climate change) and M11.2 "
+    "(Hurricanes, tornadoes and derechos). Purdue University. https://purdue.brightspace.com",
     "Bostock, M., 2019: us-atlas 3.0.1, U.S. state outlines from U.S. Census Bureau cartographic "
     "boundaries (ISC License), used for the map in Figure 1. https://github.com/topojson/us-atlas",
     "ul Haq, A., 2026: Data and processing notebook for this report (*Haq_Asrar_Processing.ipynb*, "

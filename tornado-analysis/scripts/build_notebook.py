@@ -164,7 +164,19 @@ for p, i in idx.items():
     print(f"Period {p} {summary[p]['years']}: east {e.mean():5.1f}/yr  west {w.mean():5.1f}/yr  "
           f"east-west 95% range {summary[p]['ci95'][0]:+.1f} to {summary[p]['ci95'][1]:+.1f}")"""),
 
-MD("## 7. Figures"),
+MD("""## 7. Equations from class: moisture (EAPS 22500 M4 and M3)
+Clausius–Clapeyron gives the saturation vapor pressure, e_s = 6.11 hPa × exp[(L/R_v)(1/273 K − 1/T)];
+the Ideal Gas Law for water vapor gives its density, ρ_v = e/(R_v T)."""),
+CODE("""L, Rv = 2.5e6, 461.0                 # J/kg latent heat of vaporization, J/(kg K) gas constant for vapor
+def e_s(T):                           # saturation vapor pressure, hPa
+    return 6.11 * np.exp((L / Rv) * (1 / 273 - 1 / T))
+print(f"L/Rv = {L / Rv:.0f} K")
+for T in (293, 294):
+    rho_v = e_s(T) * 100 / (Rv * T)   # hPa -> Pa, kg/m^3
+    print(f"T = {T} K: e_s = {e_s(T):.1f} hPa, rho_v = {rho_v:.4f} kg/m^3")
+print(f"increase for 1 K: {100 * (e_s(294) / e_s(293) - 1):.1f} %")"""),
+
+MD("## 8. Figures"),
 CODE("""plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Liberation Sans", "DejaVu Sans"], "font.size": 9, "axes.titlesize": 9})
 
 # State outlines: U.S. Census boundaries via the us-atlas TopoJSON (ISC licence)
@@ -228,7 +240,7 @@ fig.tight_layout(pad=0.2)
 fig.savefig("figure2.png", dpi=300)
 plt.show()"""),
 
-MD("## 8. Numbers quoted in the report"),
+MD("## 9. Numbers quoted in the report"),
 CODE("""e1, e2 = summary["I"]["east"], summary["II"]["east"]
 w1, w2 = summary["I"]["west"], summary["II"]["west"]
 out = {

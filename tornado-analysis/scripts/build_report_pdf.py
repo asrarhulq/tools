@@ -58,7 +58,7 @@ body = [
     fig(1, os.path.join(OUT, "figure1.png"), T["CAP1"]),
     P(R[0]), P(R[1]), P(R[2], "eq"), P(R[3]),
     fig(2, os.path.join(OUT, "figure2.png"), T["CAP2"]),
-    P(R[4]),
+    P(R[4]), P(R[5]),
     "<h2>Conclusion</h2>", *[P(t) for t in T["CONCLUSION"]],
     '<h2 class="newpage">References</h2>', *[P(t, "ref") for t in T["REFERENCES"]],
     "<h2>Acknowledgments</h2>", P(T["ACK"]),
