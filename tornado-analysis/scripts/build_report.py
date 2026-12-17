@@ -97,6 +97,8 @@ CONCLUSION = [
     "cite also predict weaker low-level shear. The main limitation is the record itself: how tornadoes are "
     "reported and rated has changed over 70 years. Next, I would add the 2025 file SPC has now posted and "
     "compare the counts with instability and shear from a reanalysis such as ERA5.",
+    "**Interactive version:** I also built a website where every map, period and number in this report "
+    "can be explored and changed: https://tools.asrarul.com/general/alley-tracker",
 ]
 
 REFERENCES = [
