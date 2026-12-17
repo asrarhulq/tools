@@ -12,7 +12,7 @@ export const PROJECT = {
   subtitle:
     "Replication and extension of Agee et al. (2016) using NOAA tornado records",
   author: "Asrar ul Haq",
-  courseLine: "Final Project, EAPS 225",
+  courseLine: "Final Mini-Project, EAPS 22500",
   instructor: "Professor Daniel Chavas",
   department: "Department of Earth, Atmospheric, and Planetary Sciences",
   university: "Purdue University",
@@ -49,6 +49,13 @@ export const NOTEBOOK = {
   path: "/downloads/tornado-shift-processing.ipynb",
   colab:
     "https://colab.research.google.com/github/asrarhulq/tools/blob/main/public/downloads/tornado-shift-processing.ipynb",
+} as const;
+
+/** The EAPS 22500 final mini-project submission, served from public/downloads. */
+export const SUBMISSION = {
+  report: "/downloads/Haq_Asrar_Report.pdf",
+  bundle: "/downloads/Haq_Asrar_Data_and_Processing.zip",
+  bundleSize: "2.3 MB",
 } as const;
 
 export const REFERENCES: readonly string[] = [
@@ -89,7 +96,7 @@ export const CREDITS: readonly { what: string; terms: string }[] = [
   {
     what: "NOAA/NWS Storm Prediction Center tornado database",
     terms:
-      "U.S. Government work, public domain. The page itself uses yearly totals (per box and season, and by distance from West Lafayette); the raw file is linked at NOAA, not re-hosted.",
+      "U.S. Government work, public domain. The page itself uses yearly totals (per box and season, and by distance from West Lafayette); the raw file is linked at NOAA and an unchanged copy is included in the submission bundle.",
   },
   {
     what: "Internet Archive copy of the 2015 SPC file",
@@ -101,7 +108,7 @@ export const CREDITS: readonly { what: string; terms: string }[] = [
       "Derived from public-domain U.S. Census boundaries; us-atlas is Copyright 2013–2019 Michael Bostock, ISC License, which permits reuse with this notice.",
   },
   {
-    what: "Purdue University, EAPS 225",
+    what: "Purdue University, EAPS 22500",
     terms:
       "Named only to say where this student project was done. No Purdue logo or other marks are used, and the project is not endorsed by Purdue University.",
   },

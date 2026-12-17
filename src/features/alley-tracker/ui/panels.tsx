@@ -6,6 +6,8 @@ import {
   Download,
   ExternalLink,
   FileDown,
+  FileText,
+  FolderArchive,
   Loader2,
   Table2,
 } from "lucide-react";
@@ -19,6 +21,7 @@ import {
   CREDITS,
   DATA_SOURCE,
   NOTEBOOK,
+  SUBMISSION,
   PAPER_CREDIT,
   REFERENCES,
 } from "../config";
@@ -392,7 +395,7 @@ export function AfterPanel({ data }: { data: AlleyData }) {
 
 /**
  * Everything needed to check or redo the work: the raw NOAA file (linked at
- * the source, not re-hosted), the processing notebook that makes the figures,
+ * the source; an unchanged copy is in the submission zip), the processing notebook that makes the figures,
  * the two PDF reports, and the small CSV of whatever the map is showing.
  */
 export function DataFilesPanel({
@@ -412,6 +415,8 @@ export function DataFilesPanel({
 }) {
   const btn =
     "inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] px-3.5 py-2 text-sm font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)] disabled:opacity-50";
+  const btnPrimary =
+    "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-sm font-medium text-[var(--color-primary-foreground)] hover:opacity-90";
   const link =
     "text-[var(--color-foreground)] underline decoration-[var(--color-border)] underline-offset-2 hover:decoration-current";
   const row =
@@ -419,6 +424,33 @@ export function DataFilesPanel({
   return (
     <Panel id="data-files" title="Data & files">
       <div className="text-sm">
+        <div className={row}>
+          <div className="max-w-xl">
+            <h3 className="font-medium text-[var(--color-foreground)]">
+              Final report (EAPS 22500 mini-project)
+            </h3>
+            <p className="mt-1 text-[var(--color-muted-foreground)]">
+              The two-page report with references and AI statement, and
+              everything needed to reproduce its figures in one zip: the NOAA
+              data file, the processing notebook, state outlines and a README (
+              {SUBMISSION.bundleSize}).
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={SUBMISSION.report}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={btnPrimary}
+            >
+              <FileText className="size-4" /> Report (PDF)
+            </a>
+            <a href={SUBMISSION.bundle} download className={btn}>
+              <FolderArchive className="size-4" /> Data + code (.zip)
+            </a>
+          </div>
+        </div>
+
         <div className={row}>
           <div className="max-w-xl">
             <h3 className="font-medium text-[var(--color-foreground)]">

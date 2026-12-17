@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { CircleHelp, Database, RotateCcw, Table2 } from "lucide-react";
+import {
+  CircleHelp,
+  Database,
+  FileText,
+  RotateCcw,
+  Table2,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { ToolWithHref } from "@/types/tool";
 import { JsonLd } from "@/components/seo/json-ld";
 import { softwareApplicationSchema } from "@/lib/json-ld";
-import { PAPER_CREDIT, PROJECT } from "./config";
+import { PAPER_CREDIT, PROJECT, SUBMISSION } from "./config";
 import type { BoxIdx, Selection, SeasonFilter } from "./lib/types";
 import {
   boxBounds,
@@ -188,6 +194,14 @@ export function AlleyTrackerTool({ tool }: { tool: ToolWithHref }) {
           <button type="button" onClick={help("start")} className={ghostBtn}>
             <CircleHelp className="size-4" /> How to read
           </button>
+          <a
+            href={SUBMISSION.report}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] px-3.5 py-2 text-sm font-medium text-[var(--color-primary-foreground)] hover:opacity-90"
+          >
+            <FileText className="size-4" /> Report (PDF)
+          </a>
           <a href="#data-files" className={ghostBtn}>
             <Database className="size-4" /> Data & files
           </a>

@@ -650,7 +650,7 @@ export const tools: readonly Tool[] = [
     description:
       "Has Tornado Alley moved east? 70 years of NOAA tornado tracks, checked against Agee et al. (2016) and extended to 2024.",
     longDescription:
-      "EAPS 225 final project at Purdue University (instructor: Professor Daniel " +
+      "EAPS 22500 final mini-project at Purdue University (instructor: Professor Daniel " +
       "Chavas) by Asrar ul Haq. It re-does the analysis of Agee, Larson, Childs " +
       "and Marmo (2016, J. Appl. Meteor. Climatol.) from the raw NOAA tornado " +
       "record, checks the result against their published numbers, and applies " +
